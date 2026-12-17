@@ -1,0 +1,21 @@
+import Dexie, { Table } from 'dexie';
+import { TarjetaCredito, PeriodoFacturacion, Movimiento, PlanMSI, MensualidadMSI, Suscripcion, PagoTarjeta } from './models';
+export class TarjetasDatabase extends Dexie {
+  tarjetas!: Table<TarjetaCredito,string>;
+  periodos!: Table<PeriodoFacturacion,string>;
+  movimientos!: Table<Movimiento,string>;
+  planesMsi!: Table<PlanMSI,string>;
+  mensualidades!: Table<MensualidadMSI,string>;
+  suscripciones!: Table<Suscripcion,string>;
+  pagos!: Table<PagoTarjeta,string>;
+  constructor() {
+    super('controlTarjetas');
+    this.version(1).stores({
+      tarjetas:'id, nombre', periodos:'id, tarjetaId, [anio+mes]',
+      movimientos:'id, tarjetaId, periodoId, fecha', planesMsi:'id, tarjetaId',
+      mensualidades:'id, planId, periodoId', suscripciones:'id, tarjetaId',
+      pagos:'id, tarjetaId, periodoId, fecha'
+    });
+  }
+}
+export const db = new TarjetasDatabase();
