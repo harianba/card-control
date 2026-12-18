@@ -49,9 +49,7 @@
               step="0.01"
               placeholder="Pago MXN"
               aria-label="Importe de pago"
-              [(ngModel)]="importePago" /><button type="button" (click)="pagar(r.periodo.id, r.tarjeta.id)">
-              Registrar pago
-            </button>
+              [(ngModel)]="importePago" /><p-button label="Registrar pago" (onClick)="pagar(r.periodo.id, r.tarjeta.id)" />
           </div>
         </article>
       } @empty {
@@ -62,12 +60,12 @@
   <section class="panel">
     <h2>Agregar tarjeta</h2>
     <div class="form">
-      <label>Nombre<input [(ngModel)]="nombre" placeholder="BBVA Azul" /></label
-      ><label>Banco<input [(ngModel)]="banco" placeholder="BBVA" /></label
+      <label>Nombre<input pInputText [(ngModel)]="nombre" placeholder="BBVA Azul" /></label
+      ><label>Banco<input pInputText [(ngModel)]="banco" placeholder="BBVA" /></label
       ><label>Color<input type="color" [(ngModel)]="color" /></label
       ><label>Día de corte<input type="number" min="1" max="31" [(ngModel)]="diaCorte" /></label
       ><label>Días hasta pago (estimado)<input type="number" min="0" [(ngModel)]="diasParaPago" /></label
-      ><button type="button" (click)="agregarTarjeta()">Guardar tarjeta</button>
+      ><p-button label="Guardar tarjeta" icon="pi pi-plus" (onClick)="agregarTarjeta()" />
     </div>
   </section>
   <section class="panel">
@@ -80,12 +78,12 @@
             <option [value]="t.id">{{ t.nombre }}</option>
           }
         </select></label
-      ><label>Establecimiento<input [(ngModel)]="establecimiento" placeholder="Amazon" /></label
+      ><label>Establecimiento<input pInputText [(ngModel)]="establecimiento" placeholder="Amazon" /></label
       ><label>Fecha<input type="date" [(ngModel)]="fecha" /></label
       ><label>Monto MXN<input type="number" min="0.01" step="0.01" [(ngModel)]="monto" /></label
       ><label>Plazo MSI<input type="number" min="1" max="120" [(ngModel)]="plazo" /></label
       ><button type="button" (click)="registrar('COMPRA')">Guardar compra</button
-      ><button type="button" class="secondary" (click)="registrar('MSI')">Guardar plan MSI</button>
+      ><p-button label="Guardar plan MSI" severity="secondary" (onClick)="registrar('MSI')" />
     </div>
   </section>
   <section class="panel">
