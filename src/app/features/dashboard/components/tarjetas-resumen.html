@@ -1,0 +1,31 @@
+<section class="panel">
+  <h2>3. Detalle de tarjetas</h2>
+  <div class="cards">
+    @for (r of resumen(); track r.tarjeta.id) {
+      <article class="card" [style.border-left-color]="r.tarjeta.color">
+        <h3>{{ r.tarjeta.nombre }}</h3>
+        <p>{{ r.periodo.fechaInicio }} a {{ r.periodo.fechaCorte }}</p>
+        <p>Límite estimado: {{ r.periodo.fechaLimitePago }}</p>
+        <p>
+          Saldo: <b>{{ dinero(r.saldo) }}</b> · Pagado: {{ dinero(r.pagado) }}
+        </p>
+        <p>
+          Pendiente: <b>{{ dinero(r.pendiente) }}</b>
+        </p>
+        <span class="badge">{{ r.estado }}</span>
+        <div class="row">
+          <input
+            type="number"
+            min="0.01"
+            step="0.01"
+            aria-label="Importe del pago"
+            [ngModel]="montos()[r.periodo.id] ?? null"
+            (ngModelChange)="actualizarMonto(r.periodo.id, $event)" />
+          <p-button label="Registrar pago" (onClick)="registrar(r.periodo.id, r.tarjeta.id)" />
+        </div>
+      </article>
+    } @empty {
+      <p>Agrega tu primera tarjeta para comenzar.</p>
+    }
+  </div>
+</section>

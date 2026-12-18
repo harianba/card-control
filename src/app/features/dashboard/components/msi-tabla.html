@@ -1,0 +1,32 @@
+<section class="panel">
+  <h2>2. Mensualidades MSI del mes</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Tarjeta</th>
+          <th>Compra</th>
+          <th>Cuota</th>
+          <th>Restantes después de esta cuota</th>
+          <th>Monto</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of resumen(); track r.tarjeta.id) {
+          @for (c of mensualidades(); track c.id) {
+            @if (c.periodoId === r.periodo.id) {
+              <tr>
+                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
+                <td>{{ nombrePlan(c.planId) }}</td>
+                <td>{{ c.numeroPago }} / {{ mesesPlan(c.planId) }}</td>
+                <td>{{ mesesPlan(c.planId) - c.numeroPago }}</td>
+                <td>{{ dinero(c.montoCentavos) }}</td>
+              </tr>
+            }
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">Suscripciones y conciliación bancaria: próximas fases.</p>
+</section>

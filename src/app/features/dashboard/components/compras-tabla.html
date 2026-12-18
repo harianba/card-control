@@ -1,0 +1,29 @@
+<section class="panel">
+  <h2>1. Compras del mes</h2>
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Tarjeta</th>
+          <th>Establecimiento</th>
+          <th>Fecha</th>
+          <th>Monto</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of resumen(); track r.tarjeta.id) {
+          @for (m of movimientos(); track m.id) {
+            @if (m.periodoId === r.periodo.id) {
+              <tr>
+                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
+                <td>{{ m.establecimiento }}</td>
+                <td>{{ m.fecha }}</td>
+                <td>{{ dinero(m.montoCentavos) }}</td>
+              </tr>
+            }
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

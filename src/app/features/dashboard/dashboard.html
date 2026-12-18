@@ -1,3 +1,4 @@
+<p-toast position="top-right" />
 <main class="wrap">
   <header>
     <div>
@@ -27,36 +28,7 @@
     <span>Saldo de periodos seleccionados</span><strong>{{ dinero(total()) }}</strong
     ><small>Incluye únicamente los cortes del mes seleccionado; no es la deuda total global.</small>
   </div>
-  <section class="panel">
-    <h2>3. Detalle de tarjetas</h2>
-    <div class="cards">
-      @for (r of resumen(); track r.tarjeta.id) {
-        <article class="card" [style.border-left-color]="r.tarjeta.color">
-          <h3>{{ r.tarjeta.nombre }}</h3>
-          <p>{{ r.periodo.fechaInicio }} a {{ r.periodo.fechaCorte }}</p>
-          <p>Límite estimado: {{ r.periodo.fechaLimitePago }}</p>
-          <p>
-            Saldo: <b>{{ dinero(r.saldo) }}</b> · Pagado: {{ dinero(r.pagado) }}
-          </p>
-          <p>
-            Pendiente: <b>{{ dinero(r.pendiente) }}</b>
-          </p>
-          <span class="badge">{{ r.estado }}</span>
-          <div class="row">
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              placeholder="Pago MXN"
-              aria-label="Importe de pago"
-              [(ngModel)]="importePago" /><p-button label="Registrar pago" (onClick)="pagar(r.periodo.id, r.tarjeta.id)" />
-          </div>
-        </article>
-      } @empty {
-        <p>Agrega tu primera tarjeta para comenzar.</p>
-      }
-    </div>
-  </section>
+  <app-tarjetas-resumen [resumen]="resumen()" (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)" />
   <section class="panel">
     <h2>Agregar tarjeta</h2>
     <div class="form">
@@ -86,61 +58,6 @@
       ><p-button label="Guardar plan MSI" severity="secondary" (onClick)="registrar('MSI')" />
     </div>
   </section>
-  <section class="panel">
-    <h2>1. Compras del mes</h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Tarjeta</th>
-            <th>Establecimiento</th>
-            <th>Fecha</th>
-            <th>Monto</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of resumen(); track r.tarjeta.id) {
-            @for (m of comprasPeriodo(r.periodo.id); track m.id) {
-              <tr>
-                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
-                <td>{{ m.establecimiento }}</td>
-                <td>{{ m.fecha }}</td>
-                <td>{{ dinero(m.montoCentavos) }}</td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-  <section class="panel">
-    <h2>2. Mensualidades MSI del mes</h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Tarjeta</th>
-            <th>Compra</th>
-            <th>Cuota</th>
-            <th>Restantes después de esta cuota</th>
-            <th>Monto</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of resumen(); track r.tarjeta.id) {
-            @for (c of cuotasPeriodo(r.periodo.id); track c.id) {
-              <tr>
-                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
-                <td>{{ c.plan?.establecimiento }}</td>
-                <td>{{ c.numeroPago }} / {{ c.plan?.numeroMeses }}</td>
-                <td>{{ (c.plan?.numeroMeses ?? 0) - c.numeroPago }}</td>
-                <td>{{ dinero(c.montoCentavos) }}</td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-    <p class="hint">Suscripciones y conciliación bancaria: próximas fases.</p>
-  </section>
+  <app-compras-tabla [resumen]="resumen()" [movimientos]="movimientos()" />
+  <app-msi-tabla [resumen]="resumen()" [mensualidades]="mensualidades()" [planes]="planes()" />
 </main>

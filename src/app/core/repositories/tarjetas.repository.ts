@@ -1,0 +1,42 @@
+import { Injectable } from '@angular/core';
+import { db } from '../database';
+import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from '../models';
+
+@Injectable({ providedIn: 'root' })
+export class TarjetasRepository {
+  async cargarTodo(): Promise<{
+    tarjetas: TarjetaCredito[];
+    movimientos: Movimiento[];
+    mensualidades: MensualidadMSI[];
+    pagos: PagoTarjeta[];
+    planes: PlanMSI[];
+  }> {
+    const [tarjetas, movimientos, mensualidades, pagos, planes] = await Promise.all([
+      db.tarjetas.toArray(),
+      db.movimientos.toArray(),
+      db.mensualidades.toArray(),
+      db.pagos.toArray(),
+      db.planesMsi.toArray(),
+    ]);
+    return { tarjetas, movimientos, mensualidades, pagos, planes };
+  }
+
+  guardarTarjeta(tarjeta: TarjetaCredito): Promise<string> {
+    return db.tarjetas.add(tarjeta);
+  }
+
+  guardarMovimiento(movimiento: Movimiento): Promise<string> {
+    return db.movimientos.add(movimiento);
+  }
+
+  guardarPago(pago: PagoTarjeta): Promise<string> {
+    return db.pagos.add(pago);
+  }
+
+  async guardarPlan(plan: PlanMSI, cuotas: MensualidadMSI[]): Promise<void> {
+    await db.transaction('rw', db.planesMsi, db.mensualidades, async () => {
+      await db.planesMsi.add(plan);
+      await db.mensualidades.bulkAdd(cuotas);
+    });
+  }
+}
