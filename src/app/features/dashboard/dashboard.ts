@@ -11,14 +11,16 @@ import {
   centavos,
   crearPeriodo,
   determinarEstadoPago,
-  generarMensualidades,
-  periodoDeFecha,
 } from '../../core/calculos';
 import { TarjetasRepository } from '../../core/repositories/tarjetas.repository';
 import { TarjetasResumen } from './components/tarjetas-resumen';
 import { ComprasTabla } from './components/compras-tabla';
 import { MsiTabla } from './components/msi-tabla';
 import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from '../../core/models';
+
+import { CompraForm, CompraFormulario } from './components/compra-form';
+
+import { MovimientosService } from '../movimientos/services/movimientos.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -33,11 +35,15 @@ import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from
     TarjetasResumen,
     ComprasTabla,
     MsiTabla,
+    CompraForm,
   ],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  private readonly movimientosService = inject(MovimientosService);
+  readonly guardando = signal(false);
+  readonly comprasGuardadas = signal(0);
   private readonly messages = inject(MessageService);
   private readonly repository = inject(TarjetasRepository);
   tarjetas = signal<TarjetaCredito[]>([]);
@@ -67,11 +73,6 @@ export class Dashboard {
   color = '#2563eb';
   diaCorte = 15;
   diasParaPago = 20;
-  tarjetaId = '';
-  establecimiento = '';
-  monto: number | null = null;
-  fecha = new Date().toLocaleDateString('en-CA');
-  plazo = 3;
   error = signal('');
   resumen = computed(() =>
     this.tarjetas().map(t => {
@@ -108,6 +109,8 @@ export class Dashboard {
   }
 
   async ejecutar(fn: () => Promise<void>, onSuccess?: () => void): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
     try {
       this.error.set('');
       await fn();
@@ -116,6 +119,8 @@ export class Dashboard {
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Error al guardar');
       this.messages.add({ severity: 'error', summary: 'No se pudo guardar', detail: this.error(), life: 6000 });
+    } finally {
+      this.guardando.set(false);
     }
   }
 
@@ -157,68 +162,18 @@ export class Dashboard {
     });
   }
 
-  registrar(tipo: 'COMPRA' | 'MSI'): void {
+  registrarFormulario(datos: CompraFormulario): void {
     let periodoGuardado: { anio: number; mes: number } | undefined;
     void this.ejecutar(
       async () => {
-        const tarjeta = this.tarjetas().find(t => t.id === this.tarjetaId);
-
-        if (
-          !tarjeta ||
-          !this.establecimiento.trim() ||
-          this.monto === null ||
-          this.monto <= 0 ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(this.fecha)
-        ) {
-          throw new Error('Selecciona tarjeta, fecha, establecimiento y monto válido');
-        }
-
-        const p = periodoDeFecha(tarjeta.id, this.fecha, tarjeta.diaCorte, tarjeta.diasParaPago);
-        periodoGuardado = { anio: p.anio, mes: p.mes };
-
-        if (tipo === 'COMPRA')
-          await this.repository.guardarMovimiento({
-            id: crypto.randomUUID(),
-            tarjetaId: tarjeta.id,
-            periodoId: p.id,
-            tipo: 'COMPRA',
-            establecimiento: this.establecimiento.trim(),
-            montoCentavos: centavos(this.monto),
-            fecha: this.fecha,
-          });
-        else {
-          if (!Number.isInteger(this.plazo) || this.plazo < 1 || this.plazo > 120) {
-            throw new Error('Plazo MSI inválido');
-          }
-
-          const periodos = Array.from({ length: this.plazo }, (_, i) => {
-            const d = new Date(Date.UTC(p.anio, p.mes - 1 + i, 1));
-
-            return crearPeriodo(
-              tarjeta.id,
-              d.getUTCFullYear(),
-              d.getUTCMonth() + 1,
-              tarjeta.diaCorte,
-              tarjeta.diasParaPago,
-            );
-          });
-          const plan: PlanMSI = {
-            id: crypto.randomUUID(),
-            tarjetaId: tarjeta.id,
-            establecimiento: this.establecimiento.trim(),
-            montoCentavos: centavos(this.monto),
-            numeroMeses: this.plazo,
-            fechaCompra: this.fecha,
-            primerPeriodoId: p.id,
-          };
-
-          await this.repository.guardarPlan(plan, generarMensualidades(plan, periodos));
-        }
-        this.establecimiento = '';
-        this.monto = null;
+        const resultado = await this.movimientosService.registrar(datos, this.tarjetas());
+        periodoGuardado = { anio: resultado.anio, mes: resultado.mes };
       },
       () => {
-        if (periodoGuardado) this.mostrarPeriodoRegistrado(periodoGuardado, tipo);
+        if (periodoGuardado) {
+          this.mostrarPeriodoRegistrado(periodoGuardado, datos.tipo);
+          this.comprasGuardadas.update(value => value + 1);
+        }
       },
     );
   }
