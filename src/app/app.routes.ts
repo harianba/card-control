@@ -1,0 +1,25 @@
+import { Routes } from '@angular/router';
+
+export const routes: Routes = [
+  {
+    path: '',
+    title: 'Resumen mensual | Card Control',
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
+  },
+  {
+    path: 'tarjetas',
+    title: 'Tarjetas | Card Control',
+    loadComponent: () => import('./features/tarjetas/tarjetas-page').then(m => m.TarjetasPage),
+  },
+  {
+    path: 'movimientos',
+    title: 'Movimientos | Card Control',
+    loadComponent: () => import('./features/movimientos/movimientos-page').then(m => m.MovimientosPage),
+  },
+  {
+    path: 'msi',
+    title: 'MSI | Card Control',
+    loadComponent: () => import('./features/meses-sin-intereses/msi-page').then(m => m.MsiPage),
+  },
+  { path: '**', redirectTo: '' },
+];
