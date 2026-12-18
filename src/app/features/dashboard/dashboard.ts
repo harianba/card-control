@@ -5,13 +5,7 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import {
-  calcularSaldoPendiente,
-  calcularSaldoPeriodo,
-  centavos,
-  crearPeriodo,
-  determinarEstadoPago,
-} from '../../core/calculos';
+import { calcularSaldoPendiente, calcularSaldoPeriodo, crearPeriodo, determinarEstadoPago } from '../../core/calculos';
 import { TarjetasRepository } from '../../core/repositories/tarjetas.repository';
 import { TarjetasResumen } from './components/tarjetas-resumen';
 import { ComprasTabla } from './components/compras-tabla';
@@ -21,6 +15,11 @@ import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from
 import { CompraForm, CompraFormulario } from './components/compra-form';
 
 import { MovimientosService } from '../movimientos/services/movimientos.service';
+
+import { TarjetaForm, TarjetaFormulario } from '../tarjetas/components/tarjeta-form';
+import { TarjetasService } from '../tarjetas/services/tarjetas.service';
+
+import { PagosService } from '../pagos/services/pagos.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -36,11 +35,15 @@ import { MovimientosService } from '../movimientos/services/movimientos.service'
     ComprasTabla,
     MsiTabla,
     CompraForm,
+    TarjetaForm,
   ],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  private readonly pagosService = inject(PagosService);
+  private readonly tarjetasService = inject(TarjetasService);
+  readonly tarjetasGuardadas = signal(0);
   private readonly movimientosService = inject(MovimientosService);
   readonly guardando = signal(false);
   readonly comprasGuardadas = signal(0);
@@ -68,11 +71,6 @@ export class Dashboard {
     'Diciembre',
   ];
 
-  nombre = '';
-  banco = '';
-  color = '#2563eb';
-  diaCorte = 15;
-  diasParaPago = 20;
   error = signal('');
   resumen = computed(() =>
     this.tarjetas().map(t => {
@@ -136,30 +134,16 @@ export class Dashboard {
     });
   }
 
-  agregarTarjeta(): void {
-    void this.ejecutar(async () => {
-      if (
-        !this.nombre.trim() ||
-        !Number.isInteger(this.diaCorte) ||
-        this.diaCorte < 1 ||
-        this.diaCorte > 31 ||
-        !Number.isInteger(this.diasParaPago) ||
-        this.diasParaPago < 0
-      ) {
-        throw new Error('Revisa los datos de la tarjeta');
-      }
-      await this.repository.guardarTarjeta({
-        id: crypto.randomUUID(),
-        nombre: this.nombre.trim(),
-        banco: this.banco.trim(),
-        color: this.color,
-        diaCorte: this.diaCorte,
-        diasParaPago: this.diasParaPago,
-        activa: true,
-      });
-      this.nombre = '';
-      this.banco = '';
-    });
+  registrarTarjeta(datos: TarjetaFormulario): void {
+    void this.ejecutar(
+      async () => {
+        await this.tarjetasService.registrar(datos);
+      },
+      () => {
+        this.tarjetasGuardadas.update(n => n + 1);
+        this.messages.add({ severity: 'success', summary: 'Tarjeta registrada', detail: datos.nombre, life: 4000 });
+      },
+    );
   }
 
   registrarFormulario(datos: CompraFormulario): void {
@@ -179,16 +163,19 @@ export class Dashboard {
   }
 
   pagar(periodoId: string, tarjetaId: string, monto: number): void {
-    void this.ejecutar(async () => {
-      if (!Number.isFinite(monto) || monto <= 0) throw new Error('Indica un pago positivo');
-      await this.repository.guardarPago({
-        id: crypto.randomUUID(),
-        tarjetaId,
-        periodoId,
-        fecha: new Date().toLocaleDateString('en-CA'),
-        montoCentavos: centavos(monto),
-      });
-    });
+    void this.ejecutar(
+      async () => {
+        await this.pagosService.registrar({ periodoId, tarjetaId, monto });
+      },
+      () => {
+        this.messages.add({
+          severity: 'success',
+          summary: 'Pago registrado',
+          detail: 'El saldo del periodo se actualizo correctamente.',
+          life: 4000,
+        });
+      },
+    );
   }
 
   cambiarMes(m: number): void {

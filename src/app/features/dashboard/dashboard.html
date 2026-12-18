@@ -29,17 +29,7 @@
     ><small>Incluye únicamente los cortes del mes seleccionado; no es la deuda total global.</small>
   </div>
   <app-tarjetas-resumen [resumen]="resumen()" (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)" />
-  <section class="panel">
-    <h2>Agregar tarjeta</h2>
-    <div class="form">
-      <label>Nombre<input pInputText [(ngModel)]="nombre" placeholder="BBVA Azul" /></label
-      ><label>Banco<input pInputText [(ngModel)]="banco" placeholder="BBVA" /></label
-      ><label>Color<input type="color" [(ngModel)]="color" /></label
-      ><label>Día de corte<input type="number" min="1" max="31" [(ngModel)]="diaCorte" /></label
-      ><label>Días hasta pago (estimado)<input type="number" min="0" [(ngModel)]="diasParaPago" /></label
-      ><p-button label="Guardar tarjeta" icon="pi pi-plus" (onClick)="agregarTarjeta()" />
-    </div>
-  </section>
+  <app-tarjeta-form [guardando]="guardando()" [guardados]="tarjetasGuardadas()" (guardar)="registrarTarjeta($event)" />
   <app-compra-form
     [tarjetas]="tarjetas()"
     [guardando]="guardando()"

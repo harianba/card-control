@@ -1,0 +1,49 @@
+<section class="panel">
+  <h2>Agregar tarjeta</h2>
+  <form class="form" [formGroup]="form" (ngSubmit)="enviar()">
+    <div class="compra-field">
+      <label for="tarjeta-nombre">Nombre</label
+      ><input id="tarjeta-nombre" pInputText formControlName="nombre" placeholder="BBVA Azul" /><small
+        class="field-message"
+        [class.error]="invalido('nombre')"
+        >{{ invalido('nombre') ? 'Indica un nombre de hasta 80 caracteres.' : '' }}</small
+      >
+    </div>
+    <div class="compra-field">
+      <label for="tarjeta-banco">Banco</label
+      ><input id="tarjeta-banco" pInputText formControlName="banco" placeholder="BBVA" /><small
+        class="field-message"
+        [class.error]="invalido('banco')"
+        >{{ invalido('banco') ? 'Indica el banco.' : '' }}</small
+      >
+    </div>
+    <div class="compra-field">
+      <label for="tarjeta-color">Color</label><input id="tarjeta-color" type="color" formControlName="color" /><small
+        class="field-message"></small>
+    </div>
+    <div class="compra-field">
+      <label for="tarjeta-corte">Día de corte</label
+      ><input id="tarjeta-corte" type="number" min="1" max="31" step="1" formControlName="diaCorte" /><small
+        class="field-message"
+        [class.error]="invalido('diaCorte')"
+        >{{ invalido('diaCorte') ? 'Indica un día entero entre 1 y 31.' : '' }}</small
+      >
+    </div>
+    <div class="compra-field">
+      <label for="tarjeta-pago">Días estimados hasta el pago</label
+      ><input id="tarjeta-pago" type="number" min="0" max="90" step="1" formControlName="diasParaPago" /><small
+        class="field-message"
+        [class.error]="invalido('diasParaPago')"
+        >{{ invalido('diasParaPago') ? 'Indica de 0 a 90 días.' : '' }}</small
+      >
+    </div>
+    <div class="compra-actions">
+      <p-button
+        type="submit"
+        label="Guardar tarjeta"
+        icon="pi pi-plus"
+        [loading]="guardando()"
+        [disabled]="guardando()" />
+    </div>
+  </form>
+</section>
