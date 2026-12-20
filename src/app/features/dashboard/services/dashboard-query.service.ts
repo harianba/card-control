@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { VencimientoPeriodo } from '../../../core/models';
 import {
   calcularSaldoPendiente,
   calcularSaldoPeriodo,
@@ -18,9 +19,12 @@ export class DashboardQueryService {
     anio: number,
     mes: number,
     hoy: string,
+    vencimientos: VencimientoPeriodo[] = [],
   ): TarjetaResumen[] {
     return tarjetas.map(tarjeta => {
-      const periodo = crearPeriodo(tarjeta.id, anio, mes, tarjeta.diaCorte, tarjeta.diasParaPago);
+      const estimado = crearPeriodo(tarjeta.id, anio, mes, tarjeta.diaCorte, tarjeta.diasParaPago);
+      const fechaReal = vencimientos.find(v => v.id === estimado.id && v.tarjetaId === tarjeta.id)?.fechaLimitePago;
+      const periodo = fechaReal ? { ...estimado, fechaLimitePago: fechaReal } : estimado;
       const saldo = calcularSaldoPeriodo(periodo.id, movimientos, mensualidades);
       const pagado = pagos.filter(p => p.periodoId === periodo.id).reduce((s, p) => s + p.montoCentavos, 0);
       return {

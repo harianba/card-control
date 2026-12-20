@@ -71,3 +71,10 @@ export const FRECUENCIA_MENSUAL = {
 export type FrecuenciaMensual = (typeof FRECUENCIA_MENSUAL)[keyof typeof FRECUENCIA_MENSUAL];
 
 export type EstadoPago = 'SIN_CARGOS' | 'PENDIENTE' | 'PARCIAL' | 'LIQUIDADO' | 'VENCIDO';
+
+/** Fecha real de vencimiento confirmada por el banco para un corte específico. */
+export interface VencimientoPeriodo {
+  id: string; // Igual al id del periodo, p. ej. t1-2027-01
+  tarjetaId: string;
+  fechaLimitePago: string; // YYYY-MM-DD
+}

@@ -33,7 +33,21 @@
           [outlined]="true"
           (onClick)="cambiarEstado.emit({ tarjetaId: r.tarjeta.id, activa: !r.tarjeta.activa })" />
         <p>{{ r.periodo.fechaInicio }} a {{ r.periodo.fechaCorte }}</p>
-        <p>Límite estimado: {{ r.periodo.fechaLimitePago }}</p>
+        <p>Fecha límite: {{ r.periodo.fechaLimitePago }}</p>
+        @if (editandoVencimiento() === r.periodo.id) {
+          <label
+            >Fecha límite real
+            <input type="date" [ngModel]="fechaVencimiento()" (ngModelChange)="fechaVencimiento.set($event)" />
+          </label>
+          <p-button label="Guardar fecha" (onClick)="guardarFecha(r)" />
+          <p-button label="Cancelar" severity="secondary" (onClick)="editandoVencimiento.set(null)" />
+        } @else {
+          <p-button
+            label="Corregir fecha límite"
+            severity="secondary"
+            [text]="true"
+            (onClick)="fechaVencimiento.set(r.periodo.fechaLimitePago); editandoVencimiento.set(r.periodo.id)" />
+        }
         <p>
           Saldo: <b>{{ dinero(r.saldo) }}</b> · Pagado: {{ dinero(r.pagado) }}
         </p>

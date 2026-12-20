@@ -32,7 +32,8 @@
     [resumen]="resumen()"
     (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)"
     (cambiarEstado)="cambiarEstadoTarjeta($event)"
-    (actualizarDatos)="editarTarjeta($event)" />
+    (actualizarDatos)="editarTarjeta($event)"
+    (guardarVencimiento)="configurarVencimiento($event)" />
   <app-tarjeta-form [guardando]="guardando()" [guardados]="tarjetasGuardadas()" (guardar)="registrarTarjeta($event)" />
   <app-compra-form
     [tarjetas]="tarjetas()"

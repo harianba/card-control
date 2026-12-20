@@ -4,6 +4,29 @@ import { TarjetaFormulario } from '../components/tarjeta-form';
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasService {
+  async configurarVencimiento(
+    tarjetaId: string,
+    periodoId: string,
+    fechaCorte: string,
+    fechaLimitePago: string,
+  ): Promise<void> {
+    const valida = (valor: string): boolean => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+      const fecha = new Date(`${valor}T00:00:00Z`);
+      return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+    };
+    if (
+      !tarjetaId ||
+      !periodoId.startsWith(`${tarjetaId}-`) ||
+      !valida(fechaCorte) ||
+      !valida(fechaLimitePago) ||
+      fechaLimitePago <= fechaCorte
+    ) {
+      throw new Error('La fecha límite debe ser válida y posterior al corte.');
+    }
+    await this.repository.guardarVencimiento(tarjetaId, periodoId, fechaLimitePago);
+  }
+
   async actualizarDatos(id: string, datos: { nombre: string; banco: string; color: string }): Promise<void> {
     const nombre = datos.nombre.trim();
     const banco = datos.banco.trim();

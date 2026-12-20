@@ -10,6 +10,25 @@ import { RegistrarPago, TarjetaResumen } from './resumen.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TarjetasResumen {
+  readonly guardarVencimiento = output<{
+    tarjetaId: string;
+    periodoId: string;
+    fechaCorte: string;
+    fechaLimitePago: string;
+  }>();
+
+  protected readonly editandoVencimiento = signal<string | null>(null);
+  protected readonly fechaVencimiento = signal('');
+  protected guardarFecha(r: { tarjeta: { id: string }; periodo: { id: string; fechaCorte: string } }): void {
+    this.guardarVencimiento.emit({
+      tarjetaId: r.tarjeta.id,
+      periodoId: r.periodo.id,
+      fechaCorte: r.periodo.fechaCorte,
+      fechaLimitePago: this.fechaVencimiento(),
+    });
+    this.editandoVencimiento.set(null);
+  }
+
   readonly actualizarDatos = output<{ tarjetaId: string; nombre: string; banco: string; color: string }>();
   protected readonly editando = signal<string | null>(null);
   protected readonly nombreEditado = signal('');

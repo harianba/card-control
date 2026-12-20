@@ -7,6 +7,7 @@ import {
   MensualidadMSI,
   Suscripcion,
   PagoTarjeta,
+  VencimientoPeriodo,
 } from './models';
 export class TarjetasDatabase extends Dexie {
   tarjetas!: Table<TarjetaCredito, string>;
@@ -16,6 +17,8 @@ export class TarjetasDatabase extends Dexie {
   mensualidades!: Table<MensualidadMSI, string>;
   suscripciones!: Table<Suscripcion, string>;
   pagos!: Table<PagoTarjeta, string>;
+  vencimientos!: Table<VencimientoPeriodo, string>;
+
   constructor() {
     super('controlTarjetas');
     this.version(1).stores({
@@ -27,6 +30,7 @@ export class TarjetasDatabase extends Dexie {
       suscripciones: 'id, tarjetaId',
       pagos: 'id, tarjetaId, periodoId, fecha',
     });
+    this.version(2).stores({ vencimientos: 'id, tarjetaId' });
   }
 }
 export const db = new TarjetasDatabase();
