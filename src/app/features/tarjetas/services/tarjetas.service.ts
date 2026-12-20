@@ -4,6 +4,22 @@ import { TarjetaFormulario } from '../components/tarjeta-form';
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasService {
+  async programarCorte(tarjetaId: string, desdePeriodo: string, diaCorte: number): Promise<void> {
+    if (
+      !tarjetaId.trim() ||
+      !/^\d{4}-(0[1-9]|1[0-2])$/.test(desdePeriodo) ||
+      !Number.isInteger(diaCorte) ||
+      diaCorte < 1 ||
+      diaCorte > 31
+    ) {
+      throw new Error('Configuración de corte inválida.');
+    }
+    const hoy = new Date();
+    const mesActual = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
+    if (desdePeriodo <= mesActual) throw new Error('La vigencia debe comenzar en un mes futuro.');
+    await this.repository.programarCorte(tarjetaId, desdePeriodo, diaCorte);
+  }
+
   async guardarAdministracion(
     id: string,
     datos: { nombre: string; banco: string; color: string; activa: boolean },

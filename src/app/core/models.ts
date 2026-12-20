@@ -78,3 +78,11 @@ export interface VencimientoPeriodo {
   tarjetaId: string;
   fechaLimitePago: string; // YYYY-MM-DD
 }
+
+/** Regla de corte vigente desde el mes del estado de cuenta indicado. */
+export interface ConfiguracionCorte {
+  id: string;
+  tarjetaId: string;
+  desdePeriodo: string; // YYYY-MM
+  diaCorte: number;
+}

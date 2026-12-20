@@ -1,3 +1,4 @@
+import type { ConfiguracionCorte } from '../../core/models';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -42,6 +43,7 @@ import { DashboardQueryService } from './services/dashboard-query.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  readonly configuracionesCorte = signal<ConfiguracionCorte[]>([]);
   readonly vencimientos = signal<VencimientoPeriodo[]>([]);
   private readonly dashboardQuery = inject(DashboardQueryService);
   private readonly pagosService = inject(PagosService);
@@ -85,6 +87,7 @@ export class Dashboard {
       this.mes(),
       new Date().toLocaleDateString('en-CA'),
       this.vencimientos(),
+      this.configuracionesCorte(),
     ),
   );
 
@@ -97,6 +100,8 @@ export class Dashboard {
   async cargar(): Promise<void> {
     const data = await this.repository.cargarTodo();
     this.vencimientos.set(await this.repository.obtenerVencimientos());
+    const reglas = await Promise.all(data.tarjetas.map(t => this.repository.obtenerConfiguracionesCorte(t.id)));
+    this.configuracionesCorte.set(reglas.flat());
     this.tarjetas.set(data.tarjetas);
     this.movimientos.set(data.movimientos);
     this.mensualidades.set(data.mensualidades);

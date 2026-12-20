@@ -1,3 +1,5 @@
+import { ProgramacionCorte, ProgramarCorte } from '../components/programar-corte';
+import type { ConfiguracionCorte } from '../../../core/models';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
@@ -9,7 +11,7 @@ import { CambiosTarjeta, TarjetaAdminForm } from '../components/tarjeta-admin-fo
 
 @Component({
   selector: 'app-tarjeta-editar-page',
-  imports: [RouterLink, ToastModule, TarjetaAdminForm],
+  imports: [RouterLink, ToastModule, TarjetaAdminForm, ProgramarCorte],
   providers: [MessageService],
   template: `
     <p-toast />
@@ -26,6 +28,12 @@ import { CambiosTarjeta, TarjetaAdminForm } from '../components/tarjeta-admin-fo
             [guardando]="guardando()"
             [guardados]="guardados()"
             (guardar)="guardar($event)" />
+
+          <app-programar-corte
+            [tarjeta]="actual"
+            [configuraciones]="configuracionesCorte()"
+            [guardando]="guardando()"
+            (guardar)="programarCorte($event)" />
         } @else {
           <p role="alert">No se encontró la tarjeta solicitada.</p>
         }
@@ -35,6 +43,7 @@ import { CambiosTarjeta, TarjetaAdminForm } from '../components/tarjeta-admin-fo
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TarjetaEditarPage {
+  protected readonly configuracionesCorte = signal<ConfiguracionCorte[]>([]);
   private readonly route = inject(ActivatedRoute);
   private readonly repository = inject(TarjetasRepository);
   private readonly service = inject(TarjetasService);
@@ -52,10 +61,30 @@ export class TarjetaEditarPage {
       const id = this.route.snapshot.paramMap.get('id');
       const data = await this.repository.cargarTodo();
       this.tarjeta.set(data.tarjetas.find(t => t.id === id) ?? null);
+      this.configuracionesCorte.set(id ? await this.repository.obtenerConfiguracionesCorte(id) : []);
     } catch (error) {
       this.messages.add({ severity: 'error', summary: 'Error al cargar', detail: String(error) });
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  protected async programarCorte(datos: ProgramacionCorte): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    try {
+      await this.service.programarCorte(datos.tarjetaId, datos.desdePeriodo, datos.diaCorte);
+      this.configuracionesCorte.set(await this.repository.obtenerConfiguracionesCorte(datos.tarjetaId));
+      this.messages.add({ severity: 'success', summary: 'Cambio de corte programado' });
+    } catch (error) {
+      this.messages.add({
+        severity: 'error',
+        summary: 'No se pudo programar el corte',
+        detail: String(error),
+        life: 7000,
+      });
+    } finally {
+      this.guardando.set(false);
     }
   }
 
