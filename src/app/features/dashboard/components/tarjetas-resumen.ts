@@ -10,6 +10,32 @@ import { RegistrarPago, TarjetaResumen } from './resumen.models';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TarjetasResumen {
+  readonly actualizarDatos = output<{ tarjetaId: string; nombre: string; banco: string; color: string }>();
+  protected readonly editando = signal<string | null>(null);
+  protected readonly nombreEditado = signal('');
+  protected readonly bancoEditado = signal('');
+  protected readonly colorEditado = signal('#2563eb');
+
+  protected comenzarEdicion(tarjeta: { id: string; nombre: string; banco: string; color: string }): void {
+    this.nombreEditado.set(tarjeta.nombre);
+    this.bancoEditado.set(tarjeta.banco);
+    this.colorEditado.set(tarjeta.color);
+    this.editando.set(tarjeta.id);
+  }
+
+  protected guardarEdicion(tarjetaId: string): void {
+    if (!this.nombreEditado().trim() || !this.bancoEditado().trim()) return;
+    this.actualizarDatos.emit({
+      tarjetaId,
+      nombre: this.nombreEditado(),
+      banco: this.bancoEditado(),
+      color: this.colorEditado(),
+    });
+    this.editando.set(null);
+  }
+
+  readonly cambiarEstado = output<{ tarjetaId: string; activa: boolean }>();
+
   readonly resumen = input.required<TarjetaResumen[]>();
   readonly pago = output<RegistrarPago>();
   protected readonly montos = signal<Record<string, number | null>>({});

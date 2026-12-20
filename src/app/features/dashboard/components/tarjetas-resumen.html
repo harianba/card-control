@@ -4,6 +4,34 @@
     @for (r of resumen(); track r.tarjeta.id) {
       <article class="card" [style.border-left-color]="r.tarjeta.color">
         <h3>{{ r.tarjeta.nombre }}</h3>
+        @if (editando() === r.tarjeta.id) {
+          <div class="card-edit">
+            <label
+              >Nombre
+              <input type="text" [ngModel]="nombreEditado()" (ngModelChange)="nombreEditado.set($event)" maxlength="80"
+            /></label>
+            <label
+              >Banco
+              <input type="text" [ngModel]="bancoEditado()" (ngModelChange)="bancoEditado.set($event)" maxlength="80"
+            /></label>
+            <label
+              >Color <input type="color" [ngModel]="colorEditado()" (ngModelChange)="colorEditado.set($event)"
+            /></label>
+            <p-button label="Guardar cambios" (onClick)="guardarEdicion(r.tarjeta.id)" />
+            <p-button label="Cancelar" severity="secondary" (onClick)="editando.set(null)" />
+          </div>
+        } @else {
+          <p-button label="Editar datos" severity="secondary" [text]="true" (onClick)="comenzarEdicion(r.tarjeta)" />
+        }
+        <p>
+          Estado: <strong>{{ r.tarjeta.activa ? 'Activa' : 'Inactiva' }}</strong>
+        </p>
+        <p-button
+          type="button"
+          [label]="r.tarjeta.activa ? 'Desactivar' : 'Reactivar'"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="cambiarEstado.emit({ tarjetaId: r.tarjeta.id, activa: !r.tarjeta.activa })" />
         <p>{{ r.periodo.fechaInicio }} a {{ r.periodo.fechaCorte }}</p>
         <p>Límite estimado: {{ r.periodo.fechaLimitePago }}</p>
         <p>

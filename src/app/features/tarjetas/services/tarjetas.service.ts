@@ -4,6 +4,27 @@ import { TarjetaFormulario } from '../components/tarjeta-form';
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasService {
+  async actualizarDatos(id: string, datos: { nombre: string; banco: string; color: string }): Promise<void> {
+    const nombre = datos.nombre.trim();
+    const banco = datos.banco.trim();
+    if (
+      !id.trim() ||
+      !nombre ||
+      nombre.length > 80 ||
+      !banco ||
+      banco.length > 80 ||
+      !/^#[0-9a-fA-F]{6}$/.test(datos.color)
+    ) {
+      throw new Error('Revisa nombre, banco y color de la tarjeta.');
+    }
+    await this.repository.actualizarDatosTarjeta(id, { nombre, banco, color: datos.color });
+  }
+
+  async cambiarEstado(id: string, activa: boolean): Promise<void> {
+    if (!id.trim()) throw new Error('Identificador de tarjeta inválido.');
+    await this.repository.cambiarEstadoTarjeta(id, activa);
+  }
+
   private readonly repository = inject(TarjetasRepository);
   async registrar(datos: TarjetaFormulario): Promise<void> {
     if (

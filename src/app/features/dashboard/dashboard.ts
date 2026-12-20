@@ -128,6 +128,26 @@ export class Dashboard {
     });
   }
 
+  editarTarjeta(evento: { tarjetaId: string; nombre: string; banco: string; color: string }): void {
+    void this.ejecutar(
+      () => this.tarjetasService.actualizarDatos(evento.tarjetaId, evento),
+      () => this.messages.add({ severity: 'success', summary: 'Tarjeta actualizada', life: 4000 }),
+    );
+  }
+
+  cambiarEstadoTarjeta(evento: { tarjetaId: string; activa: boolean }): void {
+    void this.ejecutar(
+      () => this.tarjetasService.cambiarEstado(evento.tarjetaId, evento.activa),
+      () =>
+        this.messages.add({
+          severity: 'success',
+          summary: evento.activa ? 'Tarjeta reactivada' : 'Tarjeta desactivada',
+          detail: 'El historial de movimientos se conserva.',
+          life: 4000,
+        }),
+    );
+  }
+
   registrarTarjeta(datos: TarjetaFormulario): void {
     void this.ejecutar(
       async () => {
