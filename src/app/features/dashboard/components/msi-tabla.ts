@@ -1,10 +1,8 @@
-import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { MensualidadMSI, PlanMSI } from '../../../core/models';
 import { TarjetaResumen } from './resumen.models';
 @Component({
   selector: 'app-msi-tabla',
-  imports: [FechaPresentacionPipe],
   templateUrl: './msi-tabla.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

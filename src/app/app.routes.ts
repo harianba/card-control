@@ -7,6 +7,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
   },
   {
+    path: 'tarjetas/:id/editar',
+    title: 'Administrar tarjeta | Card Control',
+    loadComponent: () => import('./features/tarjetas/pages/tarjeta-editar-page').then(m => m.TarjetaEditarPage),
+  },
+  {
     path: 'tarjetas',
     title: 'Tarjetas | Card Control',
     loadComponent: () => import('./features/tarjetas/tarjetas-page').then(m => m.TarjetasPage),

@@ -17,38 +17,14 @@
                       ? 'info'
                       : 'warn'
               " />
-            @if (editando() !== r.tarjeta.id) {
-              <p-button
-                label="Editar"
-                icon="pi pi-pencil"
-                severity="secondary"
-                [text]="true"
-                (onClick)="comenzarEdicion(r.tarjeta)" />
-            }
+            <p-button
+              label="Administrar"
+              icon="pi pi-pencil"
+              severity="secondary"
+              [text]="true"
+              [routerLink]="['/tarjetas', r.tarjeta.id, 'editar']" />
           </div>
-          @if (editando() === r.tarjeta.id) {
-            <div class="card-edit">
-              <label
-              >Nombre
-                <input type="text" [ngModel]="nombreEditado()" (ngModelChange)="nombreEditado.set($event)" maxlength="80"
-                /></label>
-              <label
-              >Banco
-                <input type="text" [ngModel]="bancoEditado()" (ngModelChange)="bancoEditado.set($event)" maxlength="80"
-                /></label>
-              <label
-              >Color <input type="color" [ngModel]="colorEditado()" (ngModelChange)="colorEditado.set($event)"
-              /></label>
-              <p-button label="Guardar cambios" icon="pi pi-save" (onClick)="guardarEdicion(r.tarjeta.id)" />
-              <p-button label="Cancelar" icon="pi pi-times" severity="secondary" (onClick)="editando.set(null)" />
-            </div>
-          }
-          <label class="cc-active-switch">
-            <span>{{ r.tarjeta.activa ? 'Activa' : 'Inactiva' }}</span>
-            <p-toggleswitch
-              [ngModel]="r.tarjeta.activa"
-              (ngModelChange)="cambiarEstado.emit({ tarjetaId: r.tarjeta.id, activa: $event })" />
-          </label>
+          <small class="cc-card-activity">{{ r.tarjeta.activa ? 'Activa' : 'Inactiva' }}</small>
         </div>
         <p-fieldset legend="Periodo">
           <p>
@@ -56,27 +32,6 @@
             {{ r.periodo.fechaCorte | fechaPresentacion: 'larga' }}
           </p>
           <p>Fecha límite: {{ r.periodo.fechaLimitePago | fechaPresentacion: 'larga' }}</p>
-          <div class="flex">
-            @if (editandoVencimiento() === r.periodo.id) {
-              <label
-              >Fecha límite real
-                <input type="date" [ngModel]="fechaVencimiento()" (ngModelChange)="fechaVencimiento.set($event)" />
-              </label>
-              <p-button label="Guardar fecha" icon="pi pi-save" (onClick)="guardarFecha(r)" />
-              <p-button
-                label="Cancelar"
-                icon="pi pi-times"
-                severity="secondary"
-                (onClick)="editandoVencimiento.set(null)" />
-            } @else {
-              <p-button
-                label="Corregir fecha límite"
-                icon="pi pi-calendar"
-                severity="secondary"
-                [text]="true"
-                (onClick)="fechaVencimiento.set(r.periodo.fechaLimitePago); editandoVencimiento.set(r.periodo.id)" />
-            }
-          </div>
         </p-fieldset>
         <p-fieldset legend="Saldos y pagos">
           <p>

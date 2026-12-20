@@ -28,12 +28,7 @@
     <span>Saldo de periodos seleccionados</span><strong>{{ dinero(total()) }}</strong
     ><small>Incluye únicamente los cortes del mes seleccionado; no es la deuda total global.</small>
   </div>
-  <app-tarjetas-resumen
-    [resumen]="resumen()"
-    (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)"
-    (cambiarEstado)="cambiarEstadoTarjeta($event)"
-    (actualizarDatos)="editarTarjeta($event)"
-    (guardarVencimiento)="configurarVencimiento($event)" />
+  <app-tarjetas-resumen [resumen]="resumen()" (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)" />
   <app-tarjeta-form [guardando]="guardando()" [guardados]="tarjetasGuardadas()" (guardar)="registrarTarjeta($event)" />
   <app-compra-form
     [tarjetas]="tarjetas()"
