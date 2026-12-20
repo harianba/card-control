@@ -4,6 +4,31 @@ import { TarjetaFormulario } from '../components/tarjeta-form';
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasService {
+  async guardarAdministracion(
+    id: string,
+    datos: { nombre: string; banco: string; color: string; activa: boolean },
+  ): Promise<void> {
+    const nombre = datos.nombre.trim();
+    const banco = datos.banco.trim();
+    if (
+      !id.trim() ||
+      !nombre ||
+      nombre.length > 80 ||
+      !banco ||
+      banco.length > 80 ||
+      !/^#[0-9a-fA-F]{6}$/.test(datos.color) ||
+      typeof datos.activa !== 'boolean'
+    ) {
+      throw new Error('Revisa nombre, banco, color y estado de la tarjeta.');
+    }
+    await this.repository.guardarAdministracion(id, {
+      nombre,
+      banco,
+      color: datos.color,
+      activa: datos.activa,
+    });
+  }
+
   async configurarVencimiento(
     tarjetaId: string,
     periodoId: string,

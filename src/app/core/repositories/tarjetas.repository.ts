@@ -4,6 +4,18 @@ import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasRepository {
+  async guardarAdministracion(
+    id: string,
+    datos: { nombre: string; banco: string; color: string; activa: boolean },
+  ): Promise<void> {
+    await db.transaction('rw', db.tarjetas, async () => {
+      const existente = await db.tarjetas.get(id);
+      if (!existente) throw new Error('La tarjeta no existe.');
+      const actualizadas = await db.tarjetas.update(id, datos);
+      if (actualizadas !== 1) throw new Error('No fue posible actualizar la tarjeta.');
+    });
+  }
+
   async guardarVencimiento(tarjetaId: string, periodoId: string, fechaLimitePago: string): Promise<void> {
     await db.vencimientos.put({ id: periodoId, tarjetaId, fechaLimitePago });
   }

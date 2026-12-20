@@ -1,12 +1,18 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
 import { TarjetaCredito } from '../../../core/models';
+import { TarjetasService } from '../services/tarjetas.service';
+import { CambiosTarjeta, TarjetaAdminForm } from '../components/tarjeta-admin-form';
 
 @Component({
   selector: 'app-tarjeta-editar-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ToastModule, TarjetaAdminForm],
+  providers: [MessageService],
   template: `
+    <p-toast />
     <main class="wrap">
       <section class="panel">
         <a routerLink="/">← Volver al resumen</a>
@@ -15,11 +21,11 @@ import { TarjetaCredito } from '../../../core/models';
           <p>Cargando tarjeta...</p>
         } @else if (tarjeta(); as actual) {
           <h2>{{ actual.nombre }}</h2>
-          <p>Banco: {{ actual.banco }}</p>
-          <p>Estado: {{ actual.activa ? 'Activa' : 'Inactiva' }}</p>
-          <p>Día de corte habitual: {{ actual.diaCorte }}</p>
-          <p>Plazo estimado de pago: {{ actual.diasParaPago }} días</p>
-          <p>La edición mediante formulario reactivo y ColorPicker se incorporará en la v0.3.4.3.</p>
+          <app-tarjeta-admin-form
+            [tarjeta]="actual"
+            [guardando]="guardando()"
+            [guardados]="guardados()"
+            (guardar)="guardar($event)" />
         } @else {
           <p role="alert">No se encontró la tarjeta solicitada.</p>
         }
@@ -31,9 +37,12 @@ import { TarjetaCredito } from '../../../core/models';
 export class TarjetaEditarPage {
   private readonly route = inject(ActivatedRoute);
   private readonly repository = inject(TarjetasRepository);
+  private readonly service = inject(TarjetasService);
+  private readonly messages = inject(MessageService);
   protected readonly tarjeta = signal<TarjetaCredito | null>(null);
   protected readonly cargando = signal(true);
-
+  protected readonly guardando = signal(false);
+  protected readonly guardados = signal(0);
   constructor() {
     void this.cargar();
   }
@@ -43,8 +52,26 @@ export class TarjetaEditarPage {
       const id = this.route.snapshot.paramMap.get('id');
       const data = await this.repository.cargarTodo();
       this.tarjeta.set(data.tarjetas.find(t => t.id === id) ?? null);
+    } catch (error) {
+      this.messages.add({ severity: 'error', summary: 'Error al cargar', detail: String(error) });
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  protected async guardar(datos: CambiosTarjeta): Promise<void> {
+    const actual = this.tarjeta();
+    if (!actual || this.guardando()) return;
+    this.guardando.set(true);
+    try {
+      await this.service.guardarAdministracion(actual.id, datos);
+      await this.cargar();
+      this.guardados.update(n => n + 1);
+      this.messages.add({ severity: 'success', summary: 'Tarjeta actualizada' });
+    } catch (error) {
+      this.messages.add({ severity: 'error', summary: 'No se pudo guardar', detail: String(error) });
+    } finally {
+      this.guardando.set(false);
     }
   }
 }
