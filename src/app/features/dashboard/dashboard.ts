@@ -5,7 +5,6 @@ import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { calcularSaldoPendiente, calcularSaldoPeriodo, crearPeriodo, determinarEstadoPago } from '../../core/calculos';
 import { TarjetasRepository } from '../../core/repositories/tarjetas.repository';
 import { TarjetasResumen } from './components/tarjetas-resumen';
 import { ComprasTabla } from './components/compras-tabla';
@@ -20,6 +19,7 @@ import { TarjetaForm, TarjetaFormulario } from '../tarjetas/components/tarjeta-f
 import { TarjetasService } from '../tarjetas/services/tarjetas.service';
 
 import { PagosService } from '../pagos/services/pagos.service';
+import { DashboardQueryService } from './services/dashboard-query.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -41,6 +41,7 @@ import { PagosService } from '../pagos/services/pagos.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  private readonly dashboardQuery = inject(DashboardQueryService);
   private readonly pagosService = inject(PagosService);
   private readonly tarjetasService = inject(TarjetasService);
   readonly tarjetasGuardadas = signal(0);
@@ -72,26 +73,19 @@ export class Dashboard {
   ];
 
   error = signal('');
-  resumen = computed(() =>
-    this.tarjetas().map(t => {
-      const p = crearPeriodo(t.id, this.anio(), this.mes(), t.diaCorte, t.diasParaPago);
-      const saldo = calcularSaldoPeriodo(p.id, this.movimientos(), this.mensualidades());
-      const pagado = this.pagos()
-        .filter(x => x.periodoId === p.id)
-        .reduce((s, x) => s + x.montoCentavos, 0);
-
-      return {
-        tarjeta: t,
-        periodo: p,
-        saldo,
-        pagado,
-        pendiente: calcularSaldoPendiente(p.id, saldo, this.pagos()),
-        estado: determinarEstadoPago(saldo, pagado, p.fechaLimitePago, new Date().toLocaleDateString('en-CA')),
-      };
-    }),
+  readonly resumen = computed(() =>
+    this.dashboardQuery.calcularResumen(
+      this.tarjetas(),
+      this.movimientos(),
+      this.mensualidades(),
+      this.pagos(),
+      this.anio(),
+      this.mes(),
+      new Date().toLocaleDateString('en-CA'),
+    ),
   );
 
-  total = computed(() => this.resumen().reduce((s, r) => s + r.pendiente, 0));
+  readonly total = computed(() => this.resumen().reduce((s, r) => s + r.pendiente, 0));
 
   constructor() {
     void this.cargar();
@@ -188,15 +182,5 @@ export class Dashboard {
 
   dinero(c: number): string {
     return (c / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-  }
-
-  comprasPeriodo(id: string): Movimiento[] {
-    return this.movimientos().filter(x => x.periodoId === id);
-  }
-
-  cuotasPeriodo(id: string): (MensualidadMSI & { plan?: PlanMSI })[] {
-    return this.mensualidades()
-      .filter(x => x.periodoId === id)
-      .map(c => ({ ...c, plan: this.planes().find(p => p.id === c.planId) }));
   }
 }
