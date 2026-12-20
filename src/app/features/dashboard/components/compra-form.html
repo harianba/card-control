@@ -1,0 +1,77 @@
+<section class="panel">
+  <h2>Registrar compra o MSI</h2>
+  <form class="form" [formGroup]="form" (ngSubmit)="enviar('COMPRA')">
+    <div class="compra-field">
+      <label for="compra-tarjeta">Tarjeta</label>
+      <select id="compra-tarjeta" formControlName="tarjetaId" [attr.aria-invalid]="mostrarError('tarjetaId')">
+        <option value="">Selecciona</option>
+        @for (tarjeta of tarjetas(); track tarjeta.id) {
+          <option [value]="tarjeta.id">{{ tarjeta.nombre }}</option>
+        }
+      </select>
+      <small class="field-message" [class.error]="mostrarError('tarjetaId')">{{
+        mostrarError('tarjetaId') ? 'Selecciona una tarjeta.' : ''
+      }}</small>
+    </div>
+    <div class="compra-field">
+      <label for="compra-establecimiento">Establecimiento</label>
+      <input
+        id="compra-establecimiento"
+        pInputText
+        formControlName="establecimiento"
+        placeholder="Amazon"
+        [attr.aria-invalid]="mostrarError('establecimiento')" />
+      <small class="field-message" [class.error]="mostrarError('establecimiento')">{{
+        mostrarError('establecimiento') ? 'Indica el establecimiento (máximo 120 caracteres).' : ''
+      }}</small>
+    </div>
+    <div class="compra-field">
+      <label for="compra-fecha">Fecha</label>
+      <input id="compra-fecha" type="date" formControlName="fecha" [attr.aria-invalid]="mostrarError('fecha')" />
+      <small class="field-message" [class.error]="mostrarError('fecha')">{{
+        mostrarError('fecha') ? 'Selecciona una fecha válida.' : ''
+      }}</small>
+    </div>
+    <div class="compra-field">
+      <label for="compra-monto">Monto MXN</label>
+      <input
+        id="compra-monto"
+        type="number"
+        min="0.01"
+        step="0.01"
+        formControlName="monto"
+        [attr.aria-invalid]="mostrarError('monto')" />
+      <small class="field-message" [class.error]="mostrarError('monto')">{{
+        mostrarError('monto') ? 'El monto debe ser mayor que cero.' : ''
+      }}</small>
+    </div>
+    <div class="compra-field">
+      <label for="compra-plazo">Plazo MSI</label>
+      <input
+        id="compra-plazo"
+        type="number"
+        min="1"
+        max="120"
+        step="1"
+        formControlName="plazo"
+        [attr.aria-invalid]="mostrarError('plazo')" />
+      <small class="field-message" [class.error]="mostrarError('plazo')">{{
+        mostrarError('plazo') ? 'Indica de 1 a 120 meses enteros.' : ''
+      }}</small>
+    </div>
+    <div class="compra-actions">
+      <p-button
+        type="submit"
+        label="Guardar compra"
+        icon="pi pi-shopping-cart"
+        [disabled]="guardando()"
+        [loading]="guardando()" />
+      <p-button
+        type="button"
+        label="Guardar plan MSI"
+        severity="secondary"
+        [disabled]="guardando()"
+        (onClick)="enviar('MSI')" />
+    </div>
+  </form>
+</section>

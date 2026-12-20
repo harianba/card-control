@@ -29,35 +29,12 @@
     ><small>Incluye únicamente los cortes del mes seleccionado; no es la deuda total global.</small>
   </div>
   <app-tarjetas-resumen [resumen]="resumen()" (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)" />
-  <section class="panel">
-    <h2>Agregar tarjeta</h2>
-    <div class="form">
-      <label>Nombre<input pInputText [(ngModel)]="nombre" placeholder="BBVA Azul" /></label
-      ><label>Banco<input pInputText [(ngModel)]="banco" placeholder="BBVA" /></label
-      ><label>Color<input type="color" [(ngModel)]="color" /></label
-      ><label>Día de corte<input type="number" min="1" max="31" [(ngModel)]="diaCorte" /></label
-      ><label>Días hasta pago (estimado)<input type="number" min="0" [(ngModel)]="diasParaPago" /></label
-      ><p-button label="Guardar tarjeta" icon="pi pi-plus" (onClick)="agregarTarjeta()" />
-    </div>
-  </section>
-  <section class="panel">
-    <h2>Registrar compra o MSI</h2>
-    <div class="form">
-      <label
-        >Tarjeta<select [(ngModel)]="tarjetaId">
-          <option value="">Selecciona</option>
-          @for (t of tarjetas(); track t.id) {
-            <option [value]="t.id">{{ t.nombre }}</option>
-          }
-        </select></label
-      ><label>Establecimiento<input pInputText [(ngModel)]="establecimiento" placeholder="Amazon" /></label
-      ><label>Fecha<input type="date" [(ngModel)]="fecha" /></label
-      ><label>Monto MXN<input type="number" min="0.01" step="0.01" [(ngModel)]="monto" /></label
-      ><label>Plazo MSI<input type="number" min="1" max="120" [(ngModel)]="plazo" /></label
-      ><button type="button" (click)="registrar('COMPRA')">Guardar compra</button
-      ><p-button label="Guardar plan MSI" severity="secondary" (onClick)="registrar('MSI')" />
-    </div>
-  </section>
+  <app-tarjeta-form [guardando]="guardando()" [guardados]="tarjetasGuardadas()" (guardar)="registrarTarjeta($event)" />
+  <app-compra-form
+    [tarjetas]="tarjetas()"
+    [guardando]="guardando()"
+    [guardados]="comprasGuardadas()"
+    (guardar)="registrarFormulario($event)" />
   <app-compras-tabla [resumen]="resumen()" [movimientos]="movimientos()" />
   <app-msi-tabla [resumen]="resumen()" [mensualidades]="mensualidades()" [planes]="planes()" />
 </main>

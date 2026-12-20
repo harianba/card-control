@@ -1,0 +1,32 @@
+import { inject, Injectable } from '@angular/core';
+import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
+import { TarjetaFormulario } from '../components/tarjeta-form';
+
+@Injectable({ providedIn: 'root' })
+export class TarjetasService {
+  private readonly repository = inject(TarjetasRepository);
+  async registrar(datos: TarjetaFormulario): Promise<void> {
+    if (
+      !datos.nombre.trim() ||
+      !datos.banco.trim() ||
+      !Number.isInteger(datos.diaCorte) ||
+      datos.diaCorte < 1 ||
+      datos.diaCorte > 31 ||
+      !Number.isInteger(datos.diasParaPago) ||
+      datos.diasParaPago < 0 ||
+      datos.diasParaPago > 90 ||
+      !/^#[0-9a-fA-F]{6}$/.test(datos.color)
+    ) {
+      throw new Error('Revisa los datos de la tarjeta.');
+    }
+    await this.repository.guardarTarjeta({
+      id: crypto.randomUUID(),
+      nombre: datos.nombre.trim(),
+      banco: datos.banco.trim(),
+      color: datos.color,
+      diaCorte: datos.diaCorte,
+      diasParaPago: datos.diasParaPago,
+      activa: true,
+    });
+  }
+}

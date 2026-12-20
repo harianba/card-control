@@ -213,3 +213,35 @@ th {
   outline: 3px solid #facc15;
   outline-offset: 2px;
 }
+
+/* Formulario de compras: reserva espacio estable para mensajes de validación. */
+.compra-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.compra-field label {
+  font-weight: 600;
+}
+.compra-field .field-message {
+  display: block;
+  min-height: 2.5em;
+  line-height: 1.25;
+  font-size: 0.75rem;
+  color: transparent;
+}
+.compra-field .field-message.error {
+  color: #b91c1c;
+}
+.compra-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-start;
+  align-self: start;
+  padding-top: 25px;
+}
+.compra-field [aria-invalid='true'] {
+  border-color: #b91c1c;
+}
