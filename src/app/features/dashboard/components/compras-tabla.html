@@ -17,7 +17,7 @@
               <tr>
                 <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
                 <td>{{ m.establecimiento }}</td>
-                <td>{{ m.fecha }}</td>
+                <td>{{ m.fecha | fechaPresentacion }}</td>
                 <td>{{ dinero(m.montoCentavos) }}</td>
               </tr>
             }

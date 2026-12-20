@@ -255,3 +255,47 @@ th {
   display: grid;
   gap: 4px;
 }
+
+/* Card Control 0.3.4: mobile-friendly bank card layout */
+.cc-card {
+  border-radius: 18px;
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 8px 28px #0f172a12;
+  min-width: 0;
+}
+.cc-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cc-card-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+.cc-card-title h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.cc-active-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.cc-card .p-button {
+  max-width: 100%;
+}
+@media (max-width: 440px) {
+  .cc-card {
+    padding: 14px;
+  }
+  .cc-card-header {
+    align-items: center;
+  }
+}

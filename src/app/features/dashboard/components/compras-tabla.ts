@@ -1,9 +1,10 @@
+import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { Movimiento } from '../../../core/models';
 import { TarjetaResumen } from './resumen.models';
 @Component({
   selector: 'app-compras-tabla',
-  imports: [],
+  imports: [FechaPresentacionPipe],
   templateUrl: './compras-tabla.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
