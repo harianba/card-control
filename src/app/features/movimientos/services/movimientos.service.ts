@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
-import { centavos, crearPeriodo, generarMensualidades, periodoDeFecha } from '../../../core/calculos';
+import { centavos, generarMensualidades } from '../../../core/calculos';
 import { PlanMSI, TarjetaCredito } from '../../../core/models';
 import { CompraFormulario } from '../../dashboard/components/compra-form';
+import { crearPeriodoVigente, periodoDeFechaVigente } from '../../../core/cortes-vigentes';
 
 export interface RegistroRealizado {
   anio: number;
@@ -25,7 +26,8 @@ export class MovimientosService {
     ) {
       throw new Error('Selecciona tarjeta, fecha, establecimiento y monto válido');
     }
-    const periodo = periodoDeFecha(tarjeta.id, datos.fecha, tarjeta.diaCorte, tarjeta.diasParaPago);
+    const reglas = await this.repository.obtenerConfiguracionesCorte(tarjeta.id);
+    const periodo = periodoDeFechaVigente(tarjeta, datos.fecha, reglas);
     if (datos.tipo === 'COMPRA') {
       await this.repository.guardarMovimiento({
         id: crypto.randomUUID(),
@@ -42,13 +44,7 @@ export class MovimientosService {
       }
       const periodos = Array.from({ length: datos.plazo }, (_, i) => {
         const fecha = new Date(Date.UTC(periodo.anio, periodo.mes - 1 + i, 1));
-        return crearPeriodo(
-          tarjeta.id,
-          fecha.getUTCFullYear(),
-          fecha.getUTCMonth() + 1,
-          tarjeta.diaCorte,
-          tarjeta.diasParaPago,
-        );
+        return crearPeriodoVigente(tarjeta, fecha.getUTCFullYear(), fecha.getUTCMonth() + 1, reglas);
       });
       const plan: PlanMSI = {
         id: crypto.randomUUID(),

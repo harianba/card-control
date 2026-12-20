@@ -1,9 +1,75 @@
 import { Injectable } from '@angular/core';
 import { db } from '../database';
-import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from '../models';
+import { ConfiguracionCorte, MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasRepository {
+  async programarCorte(tarjetaId: string, desdePeriodo: string, diaCorte: number): Promise<void> {
+    await db.transaction(
+      'rw',
+      [db.tarjetas, db.configuracionesCorte, db.movimientos, db.mensualidades, db.planesMsi, db.pagos, db.vencimientos],
+      async () => {
+        const tarjeta = await db.tarjetas.get(tarjetaId);
+        if (!tarjeta) throw new Error('La tarjeta no existe.');
+        const movimientos = await db.movimientos.where('tarjetaId').equals(tarjetaId).toArray();
+        const cuotas = await db.mensualidades.toArray();
+        const planes = await db.planesMsi.where('tarjetaId').equals(tarjetaId).toArray();
+        const idsPlanes = new Set(planes.map(plan => plan.id));
+        const pagos = await db.pagos.where('tarjetaId').equals(tarjetaId).toArray();
+        const vencimientos = await db.vencimientos.where('tarjetaId').equals(tarjetaId).toArray();
+        const afectado = (id: string): boolean =>
+          id.startsWith(`${tarjetaId}-`) && id.slice(tarjetaId.length + 1, tarjetaId.length + 8) >= desdePeriodo;
+        if (
+          movimientos.some(m => afectado(m.periodoId)) ||
+          cuotas.some(c => idsPlanes.has(c.planId) && afectado(c.periodoId)) ||
+          pagos.some(p => afectado(p.periodoId)) ||
+          vencimientos.some(v => afectado(v.id))
+        ) {
+          throw new Error(
+            'Existen movimientos, MSI, pagos o vencimientos en los periodos afectados. No se modificó el corte.',
+          );
+        }
+        await db.configuracionesCorte.put({ id: `${tarjetaId}-${desdePeriodo}`, tarjetaId, desdePeriodo, diaCorte });
+      },
+    );
+  }
+
+  obtenerConfiguracionesCorte(tarjetaId: string): Promise<ConfiguracionCorte[]> {
+    return db.configuracionesCorte.where('tarjetaId').equals(tarjetaId).toArray();
+  }
+
+  async guardarAdministracion(
+    id: string,
+    datos: { nombre: string; banco: string; color: string; activa: boolean },
+  ): Promise<void> {
+    await db.transaction('rw', db.tarjetas, async () => {
+      const existente = await db.tarjetas.get(id);
+      if (!existente) throw new Error('La tarjeta no existe.');
+      const actualizadas = await db.tarjetas.update(id, datos);
+      if (actualizadas !== 1) throw new Error('No fue posible actualizar la tarjeta.');
+    });
+  }
+
+  async guardarVencimiento(tarjetaId: string, periodoId: string, fechaLimitePago: string): Promise<void> {
+    await db.vencimientos.put({ id: periodoId, tarjetaId, fechaLimitePago });
+  }
+
+  async obtenerVencimientos(): Promise<import('../models').VencimientoPeriodo[]> {
+    return db.vencimientos.toArray();
+  }
+
+  async actualizarDatosTarjeta(id: string, datos: { nombre: string; banco: string; color: string }): Promise<void> {
+    const existente = await db.tarjetas.get(id);
+    if (!existente) throw new Error('La tarjeta no existe.');
+    await db.tarjetas.update(id, datos);
+  }
+
+  async cambiarEstadoTarjeta(id: string, activa: boolean): Promise<void> {
+    const tarjeta = await db.tarjetas.get(id);
+    if (!tarjeta) throw new Error('La tarjeta no existe.');
+    await db.tarjetas.update(id, { activa });
+  }
+
   async cargarTodo(): Promise<{
     tarjetas: TarjetaCredito[];
     movimientos: Movimiento[];

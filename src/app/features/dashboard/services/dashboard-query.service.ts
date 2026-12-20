@@ -1,10 +1,8 @@
+import { crearPeriodoVigente } from '../../../core/cortes-vigentes';
+import type { ConfiguracionCorte } from '../../../core/models';
 import { Injectable } from '@angular/core';
-import {
-  calcularSaldoPendiente,
-  calcularSaldoPeriodo,
-  crearPeriodo,
-  determinarEstadoPago,
-} from '../../../core/calculos';
+import { VencimientoPeriodo } from '../../../core/models';
+import { calcularSaldoPendiente, calcularSaldoPeriodo, determinarEstadoPago } from '../../../core/calculos';
 import { MensualidadMSI, Movimiento, PagoTarjeta, TarjetaCredito } from '../../../core/models';
 import { TarjetaResumen } from '../components/resumen.models';
 
@@ -18,9 +16,13 @@ export class DashboardQueryService {
     anio: number,
     mes: number,
     hoy: string,
+    vencimientos: VencimientoPeriodo[] = [],
+    configuraciones: ConfiguracionCorte[] = [],
   ): TarjetaResumen[] {
     return tarjetas.map(tarjeta => {
-      const periodo = crearPeriodo(tarjeta.id, anio, mes, tarjeta.diaCorte, tarjeta.diasParaPago);
+      const estimado = crearPeriodoVigente(tarjeta, anio, mes, configuraciones);
+      const fechaReal = vencimientos.find(v => v.id === estimado.id && v.tarjetaId === tarjeta.id)?.fechaLimitePago;
+      const periodo = fechaReal ? { ...estimado, fechaLimitePago: fechaReal } : estimado;
       const saldo = calcularSaldoPeriodo(periodo.id, movimientos, mensualidades);
       const pagado = pagos.filter(p => p.periodoId === periodo.id).reduce((s, p) => s + p.montoCentavos, 0);
       return {

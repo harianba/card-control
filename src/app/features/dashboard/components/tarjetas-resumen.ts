@@ -1,11 +1,16 @@
+import { RouterLink } from '@angular/router';
+import { TagModule } from 'primeng/tag';
+import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { RegistrarPago, TarjetaResumen } from './resumen.models';
+import { InputNumber } from 'primeng/inputnumber';
+import { Fieldset } from 'primeng/fieldset';
 
 @Component({
   selector: 'app-tarjetas-resumen',
-  imports: [FormsModule, ButtonModule],
+  imports: [FormsModule, ButtonModule, TagModule, FechaPresentacionPipe, InputNumber, Fieldset, RouterLink],
   templateUrl: './tarjetas-resumen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

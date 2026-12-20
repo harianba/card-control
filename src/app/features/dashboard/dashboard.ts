@@ -1,3 +1,4 @@
+import type { ConfiguracionCorte } from '../../core/models';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { TarjetaForm, TarjetaFormulario } from '../tarjetas/components/tarjeta-f
 import { TarjetasService } from '../tarjetas/services/tarjetas.service';
 
 import { PagosService } from '../pagos/services/pagos.service';
+import { VencimientoPeriodo } from '../../core/models';
 import { DashboardQueryService } from './services/dashboard-query.service';
 
 @Component({
@@ -41,6 +43,8 @@ import { DashboardQueryService } from './services/dashboard-query.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  readonly configuracionesCorte = signal<ConfiguracionCorte[]>([]);
+  readonly vencimientos = signal<VencimientoPeriodo[]>([]);
   private readonly dashboardQuery = inject(DashboardQueryService);
   private readonly pagosService = inject(PagosService);
   private readonly tarjetasService = inject(TarjetasService);
@@ -82,6 +86,8 @@ export class Dashboard {
       this.anio(),
       this.mes(),
       new Date().toLocaleDateString('en-CA'),
+      this.vencimientos(),
+      this.configuracionesCorte(),
     ),
   );
 
@@ -93,6 +99,9 @@ export class Dashboard {
 
   async cargar(): Promise<void> {
     const data = await this.repository.cargarTodo();
+    this.vencimientos.set(await this.repository.obtenerVencimientos());
+    const reglas = await Promise.all(data.tarjetas.map(t => this.repository.obtenerConfiguracionesCorte(t.id)));
+    this.configuracionesCorte.set(reglas.flat());
     this.tarjetas.set(data.tarjetas);
     this.movimientos.set(data.movimientos);
     this.mensualidades.set(data.mensualidades);
@@ -126,6 +135,44 @@ export class Dashboard {
       detail: `Periodo de facturación: ${mes} ${periodo.anio}`,
       life: 4500,
     });
+  }
+
+  editarTarjeta(evento: { tarjetaId: string; nombre: string; banco: string; color: string }): void {
+    void this.ejecutar(
+      () => this.tarjetasService.actualizarDatos(evento.tarjetaId, evento),
+      () => this.messages.add({ severity: 'success', summary: 'Tarjeta actualizada', life: 4000 }),
+    );
+  }
+
+  configurarVencimiento(evento: {
+    tarjetaId: string;
+    periodoId: string;
+    fechaCorte: string;
+    fechaLimitePago: string;
+  }): void {
+    void this.ejecutar(
+      () =>
+        this.tarjetasService.configurarVencimiento(
+          evento.tarjetaId,
+          evento.periodoId,
+          evento.fechaCorte,
+          evento.fechaLimitePago,
+        ),
+      () => this.messages.add({ severity: 'success', summary: 'Fecha límite actualizada', life: 4000 }),
+    );
+  }
+
+  cambiarEstadoTarjeta(evento: { tarjetaId: string; activa: boolean }): void {
+    void this.ejecutar(
+      () => this.tarjetasService.cambiarEstado(evento.tarjetaId, evento.activa),
+      () =>
+        this.messages.add({
+          severity: 'success',
+          summary: evento.activa ? 'Tarjeta reactivada' : 'Tarjeta desactivada',
+          detail: 'El historial de movimientos se conserva.',
+          life: 4000,
+        }),
+    );
   }
 
   registrarTarjeta(datos: TarjetaFormulario): void {

@@ -7,6 +7,7 @@ import { TarjetaCredito } from '../../../core/models';
 describe('MovimientosService', () => {
   const guardarMovimiento = vi.fn();
   const guardarPlan = vi.fn();
+  const obtenerConfiguracionesCorte = vi.fn();
   const tarjetas: TarjetaCredito[] = [
     { id: 't1', nombre: 'BBVA', banco: 'BBVA', color: '#2563eb', diaCorte: 15, diasParaPago: 20, activa: true },
   ];
@@ -22,8 +23,12 @@ describe('MovimientosService', () => {
   beforeEach(() => {
     guardarMovimiento.mockReset().mockResolvedValue('m1');
     guardarPlan.mockReset().mockResolvedValue(undefined);
+    obtenerConfiguracionesCorte.mockReset().mockResolvedValue([]);
     TestBed.configureTestingModule({
-      providers: [MovimientosService, { provide: TarjetasRepository, useValue: { guardarMovimiento, guardarPlan } }],
+      providers: [
+        MovimientosService,
+        { provide: TarjetasRepository, useValue: { guardarMovimiento, guardarPlan, obtenerConfiguracionesCorte } },
+      ],
     });
     service = TestBed.inject(MovimientosService);
   });
@@ -54,5 +59,40 @@ describe('MovimientosService', () => {
   it('propaga errores de persistencia', async () => {
     guardarMovimiento.mockRejectedValueOnce(new Error('Fallo Dexie'));
     await expect(service.registrar(datos, tarjetas)).rejects.toThrow('Fallo Dexie');
+  });
+  it('debe utilizar el día de corte vigente', async () => {
+    obtenerConfiguracionesCorte.mockResolvedValueOnce([
+      {
+        id: 't1-2027-02',
+        tarjetaId: 't1',
+        desdePeriodo: '2027-02',
+        diaCorte: 20,
+      },
+    ]);
+
+    const resultado = await service.registrar(
+      {
+        tipo: 'COMPRA',
+        tarjetaId: 't1',
+        establecimiento: 'Amazon',
+        fecha: '2027-02-18',
+        monto: 1000,
+        plazo: 3,
+      },
+      tarjetas,
+    );
+
+    expect(resultado).toEqual({
+      anio: 2027,
+      mes: 2,
+      tipo: 'COMPRA',
+    });
+
+    expect(guardarMovimiento).toHaveBeenCalledWith(
+      expect.objectContaining({
+        periodoId: 't1-2027-02',
+        montoCentavos: 100000,
+      }),
+    );
   });
 });

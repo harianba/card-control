@@ -3,7 +3,6 @@ import { MensualidadMSI, PlanMSI } from '../../../core/models';
 import { TarjetaResumen } from './resumen.models';
 @Component({
   selector: 'app-msi-tabla',
-  imports: [],
   templateUrl: './msi-tabla.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -2,27 +2,53 @@
   <h2>3. Detalle de tarjetas</h2>
   <div class="cards">
     @for (r of resumen(); track r.tarjeta.id) {
-      <article class="card" [style.border-left-color]="r.tarjeta.color">
-        <h3>{{ r.tarjeta.nombre }}</h3>
-        <p>{{ r.periodo.fechaInicio }} a {{ r.periodo.fechaCorte }}</p>
-        <p>Límite estimado: {{ r.periodo.fechaLimitePago }}</p>
-        <p>
-          Saldo: <b>{{ dinero(r.saldo) }}</b> · Pagado: {{ dinero(r.pagado) }}
-        </p>
-        <p>
-          Pendiente: <b>{{ dinero(r.pendiente) }}</b>
-        </p>
-        <span class="badge">{{ r.estado }}</span>
-        <div class="row">
-          <input
-            type="number"
-            min="0.01"
-            step="0.01"
-            aria-label="Importe del pago"
-            [ngModel]="montos()[r.periodo.id] ?? null"
-            (ngModelChange)="actualizarMonto(r.periodo.id, $event)" />
-          <p-button label="Registrar pago" (onClick)="registrar(r.periodo.id, r.tarjeta.id)" />
+      <article class="card cc-card" [style.border-left-color]="r.tarjeta.color">
+        <div class="cc-card-header">
+          <div class="cc-card-title">
+            <h3>{{ r.tarjeta.nombre }}</h3>
+            <p-tag
+              [value]="r.estado"
+              [severity]="
+                r.estado === 'LIQUIDADO'
+                  ? 'success'
+                  : r.estado === 'VENCIDO'
+                    ? 'danger'
+                    : r.estado === 'PARCIAL'
+                      ? 'info'
+                      : 'warn'
+              " />
+            <p-button
+              label="Administrar"
+              icon="pi pi-pencil"
+              severity="secondary"
+              [text]="true"
+              [routerLink]="['/tarjetas', r.tarjeta.id, 'editar']" />
+          </div>
+          <small class="cc-card-activity">{{ r.tarjeta.activa ? 'Activa' : 'Inactiva' }}</small>
         </div>
+        <p-fieldset legend="Periodo">
+          <p>
+            {{ r.periodo.fechaInicio | fechaPresentacion: 'larga' }} a
+            {{ r.periodo.fechaCorte | fechaPresentacion: 'larga' }}
+          </p>
+          <p>Fecha límite: {{ r.periodo.fechaLimitePago | fechaPresentacion: 'larga' }}</p>
+        </p-fieldset>
+        <p-fieldset legend="Saldos y pagos">
+          <p>
+            Saldo: <b>{{ dinero(r.saldo) }}</b> · Pagado: {{ dinero(r.pagado) }}
+          </p>
+          <p>
+            Pendiente: <b>{{ dinero(r.pendiente) }}</b>
+          </p>
+          <div class="row">
+            <p-input-number
+              placeholder="Ej: 1000"
+              [minFractionDigits]="2"
+              [ngModel]="montos()[r.periodo.id] ?? null"
+              (ngModelChange)="actualizarMonto(r.periodo.id, $event)"></p-input-number>
+            <p-button label="Registrar pago" (onClick)="registrar(r.periodo.id, r.tarjeta.id)" />
+          </div>
+        </p-fieldset>
       </article>
     } @empty {
       <p>Agrega tu primera tarjeta para comenzar.</p>

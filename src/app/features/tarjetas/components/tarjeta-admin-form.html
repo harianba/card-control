@@ -1,0 +1,57 @@
+<form [formGroup]="form" (ngSubmit)="enviar()" class="cc-admin-form">
+  <p-fieldset legend="Información general">
+    <div class="cc-admin-fields">
+      <label
+        >Nombre
+        <input pInputText formControlName="nombre" maxlength="80" />
+        @if (form.controls.nombre.invalid && form.controls.nombre.touched) {
+          <small class="cc-error">Indica un nombre válido.</small>
+        }
+      </label>
+      <label
+        >Banco
+        <input pInputText formControlName="banco" maxlength="80" />
+        @if (form.controls.banco.invalid && form.controls.banco.touched) {
+          <small class="cc-error">Indica el banco.</small>
+        }
+      </label>
+      <label for="colorPick"
+        >Color identificador
+        <span class="cc-color-row">
+          <p-colorpicker id="colorPick" formControlName="color" format="hex" [inline]="false" />
+          <code>#{{ form.controls.color.value }}</code>
+        </span>
+      </label>
+      <label for="toggleStatus" class="cc-active-row"
+        >Tarjeta activa <p-toggleswitch id="toggleStatus" formControlName="activa"
+      /></label>
+    </div>
+  </p-fieldset>
+  <p-fieldset legend="Configuración de facturación">
+    <p>
+      Día de corte habitual: <strong>{{ tarjeta().diaCorte }}</strong>
+    </p>
+    <p>
+      Plazo estimado para pago: <strong>{{ tarjeta().diasParaPago }} días</strong>
+    </p>
+    <small
+      >Los cambios de corte con vigencia y las fechas límite por periodo se gestionarán en la siguiente entrega.</small
+    >
+  </p-fieldset>
+  <div class="cc-admin-actions">
+    <p-button
+      type="submit"
+      label="Guardar cambios"
+      icon="pi pi-save"
+      [disabled]="form.pristine || form.invalid || guardando()"
+      [loading]="guardando()" />
+    <p-button
+      type="button"
+      label="Cancelar"
+      icon="pi pi-times"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="guardando() || form.pristine"
+      (onClick)="cancelar()" />
+  </div>
+</form>
