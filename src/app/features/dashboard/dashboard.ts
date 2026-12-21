@@ -1,3 +1,4 @@
+import type { SaldoInicial } from '../../features/saldos-iniciales/domain/saldo-inicial.model';
 import type { ConfiguracionCorte } from '../../core/models';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -43,6 +44,7 @@ import { DashboardQueryService } from './services/dashboard-query.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dashboard {
+  readonly saldosIniciales = signal<SaldoInicial[]>([]);
   readonly configuracionesCorte = signal<ConfiguracionCorte[]>([]);
   readonly vencimientos = signal<VencimientoPeriodo[]>([]);
   private readonly dashboardQuery = inject(DashboardQueryService);
@@ -88,6 +90,7 @@ export class Dashboard {
       new Date().toLocaleDateString('en-CA'),
       this.vencimientos(),
       this.configuracionesCorte(),
+      this.saldosIniciales(),
     ),
   );
 
@@ -99,6 +102,8 @@ export class Dashboard {
 
   async cargar(): Promise<void> {
     const data = await this.repository.cargarTodo();
+    const saldos = await Promise.all(data.tarjetas.map(t => this.repository.obtenerSaldosIniciales(t.id)));
+    this.saldosIniciales.set(saldos.flat());
     this.vencimientos.set(await this.repository.obtenerVencimientos());
     const reglas = await Promise.all(data.tarjetas.map(t => this.repository.obtenerConfiguracionesCorte(t.id)));
     this.configuracionesCorte.set(reglas.flat());

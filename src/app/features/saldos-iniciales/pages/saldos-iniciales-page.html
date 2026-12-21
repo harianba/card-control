@@ -1,0 +1,102 @@
+<p-toast />
+<main class="wrap">
+  <section class="panel">
+    <a routerLink="/">← Volver al resumen</a>
+    <h1>Conciliación de saldo inicial</h1>
+    <p>Captura el saldo de un estado de cuenta existente. El ajuste solo representa importes todavía no registrados.</p>
+    @if (error()) {
+      <p role="alert" class="alert">{{ error() }}</p>
+    }
+    @if (cargando()) {
+      <p>Cargando...</p>
+    } @else {
+      <form [formGroup]="form" (ngSubmit)="guardar()" class="cc-admin-form">
+        <p-fieldset legend="Estado de cuenta">
+          <div class="cc-admin-fields">
+            <label for="tarjetaId"
+              >Tarjeta
+              <p-select
+                id="tarjetaId"
+                formControlName="tarjetaId"
+                [options]="tarjetas()"
+                optionLabel="nombre"
+                optionValue="id"
+                placeholder="Selecciona una tarjeta" />
+            </label>
+            <label for="anio"
+              >Año <p-input-number id="anio" formControlName="anio" [useGrouping]="false" [min]="2000" [max]="2100"
+            /></label>
+            <label for="mes"
+              >Mes <p-select id="mes" formControlName="mes" [options]="meses" optionLabel="label" optionValue="value"
+            /></label>
+            <label for="tipoSaldo"
+              >Tipo de saldo bancario
+              <p-select formControlName="tipoSaldo" [options]="tiposSaldo" optionLabel="label" optionValue="value" />
+            </label>
+            <label for="saldoBanco"
+              >Saldo bancario (MXN)
+              <p-input-number
+                id="saldoBanco"
+                formControlName="saldoBanco"
+                mode="currency"
+                currency="MXN"
+                locale="es-MX"
+                [min]="0" />
+            </label>
+          </div>
+          @if (periodo(); as p) {
+            <p>
+              Periodo: {{ p.fechaInicio | fechaPresentacion: 'larga' }} a
+              {{ p.fechaCorte | fechaPresentacion: 'larga' }}
+            </p>
+          }
+        </p-fieldset>
+        <p-fieldset legend="Conciliación">
+          <p>
+            Compras registradas: <strong>{{ moneda(cargos().compras) }}</strong>
+          </p>
+          <p>
+            MSI del periodo: <strong>{{ moneda(cargos().msi) }}</strong>
+          </p>
+          <p>
+            Pagos registrados en este periodo: <strong>{{ moneda(totalPagado()) }}</strong>
+          </p>
+          @if (conciliacion(); as resultado) {
+            <p>
+              Saldo original reconstruido: <strong>{{ moneda(resultado.saldoOriginalCentavos) }}</strong>
+            </p>
+            <p>
+              Saldo pendiente después de pagos: <strong>{{ moneda(resultado.pendienteCentavos) }}</strong>
+            </p>
+          }
+          <p>
+            Otros cargos registrados: <strong>{{ moneda(cargos().otros) }}</strong>
+          </p>
+          @if (ajuste() !== null) {
+            <p>
+              Ajuste inicial necesario: <strong>{{ moneda(ajuste()!) }}</strong>
+            </p>
+          } @else {
+            <p class="hint">Captura un saldo válido que no sea inferior a los cargos registrados.</p>
+          }
+          @if (corteNoCompatible()) {
+            <p role="alert" class="alert">
+              Esta tarjeta tiene cambios de corte programados. La conciliación se habilitará cuando el formulario
+              utilice esos periodos.
+            </p>
+          }
+          @if (yaRegistrado()) {
+            <p role="status">Ya existe un saldo inicial para este periodo.</p>
+          }
+          <p class="hint">Las mensualidades MSI futuras no se incluyen en este ajuste.</p>
+        </p-fieldset>
+        <p-button
+          type="submit"
+          label="Guardar saldo inicial"
+          icon="pi pi-save"
+          [loading]="guardando()"
+          [disabled]="guardando() || form.invalid || ajuste() === null || yaRegistrado() || corteNoCompatible()" />
+      </form>
+    }
+  </section>
+</main>
