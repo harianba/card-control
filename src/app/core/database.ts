@@ -12,6 +12,11 @@ import {
   VencimientoPeriodo,
 } from './models';
 export class TarjetasDatabase extends Dexie {
+  confirmacionesCobro!: Table<
+    import('../features/suscripciones/domain/confirmacion-cobros').ConfirmacionCobroPersistida,
+    string
+  >;
+
   saldosIniciales!: Table<SaldoInicial, string>;
   configuracionesCorte!: Table<ConfiguracionCorte, string>;
   tarjetas!: Table<TarjetaCredito, string>;
@@ -37,6 +42,7 @@ export class TarjetasDatabase extends Dexie {
     this.version(2).stores({ vencimientos: 'id, tarjetaId' });
     this.version(3).stores({ configuracionesCorte: 'id, tarjetaId, [tarjetaId+desdePeriodo]' });
     this.version(4).stores({ saldosIniciales: 'id, tarjetaId, periodoId, [tarjetaId+periodoId]' });
+    this.version(5).stores({ confirmacionesCobro: 'id, suscripcionId, movimientoId' });
   }
 }
 export const db = new TarjetasDatabase();
