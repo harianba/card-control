@@ -4,6 +4,35 @@ import { ConfiguracionCorte, MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, T
 
 @Injectable({ providedIn: 'root' })
 export class TarjetasRepository {
+  async guardarSaldoInicial(
+    saldo: import('../../features/saldos-iniciales/domain/saldo-inicial.model').SaldoInicial,
+  ): Promise<void> {
+    if (
+      !saldo.tarjetaId ||
+      !saldo.periodoId ||
+      saldo.id !== `${saldo.tarjetaId}:${saldo.periodoId}` ||
+      !Number.isSafeInteger(saldo.montoCentavos) ||
+      saldo.montoCentavos < 0 ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(saldo.fechaRegistro)
+    ) {
+      throw new Error('Saldo inicial invalido.');
+    }
+    await db.transaction('rw', [db.tarjetas, db.saldosIniciales], async () => {
+      const tarjeta = await db.tarjetas.get(saldo.tarjetaId);
+      if (!tarjeta) throw new Error('La tarjeta no existe.');
+      if (await db.saldosIniciales.where('[tarjetaId+periodoId]').equals([saldo.tarjetaId, saldo.periodoId]).first()) {
+        throw new Error('Ya existe un saldo inicial para este periodo.');
+      }
+      await db.saldosIniciales.add(saldo);
+    });
+  }
+
+  obtenerSaldosIniciales(
+    tarjetaId: string,
+  ): Promise<import('../../features/saldos-iniciales/domain/saldo-inicial.model').SaldoInicial[]> {
+    return db.saldosIniciales.where('tarjetaId').equals(tarjetaId).toArray();
+  }
+
   async programarCorte(tarjetaId: string, desdePeriodo: string, diaCorte: number): Promise<void> {
     await db.transaction(
       'rw',

@@ -1,3 +1,4 @@
+import type { SaldoInicial } from '../../../features/saldos-iniciales/domain/saldo-inicial.model';
 import { crearPeriodoVigente } from '../../../core/cortes-vigentes';
 import type { ConfiguracionCorte } from '../../../core/models';
 import { Injectable } from '@angular/core';
@@ -18,12 +19,16 @@ export class DashboardQueryService {
     hoy: string,
     vencimientos: VencimientoPeriodo[] = [],
     configuraciones: ConfiguracionCorte[] = [],
+    saldosIniciales: SaldoInicial[] = [],
   ): TarjetaResumen[] {
     return tarjetas.map(tarjeta => {
       const estimado = crearPeriodoVigente(tarjeta, anio, mes, configuraciones);
       const fechaReal = vencimientos.find(v => v.id === estimado.id && v.tarjetaId === tarjeta.id)?.fechaLimitePago;
       const periodo = fechaReal ? { ...estimado, fechaLimitePago: fechaReal } : estimado;
-      const saldo = calcularSaldoPeriodo(periodo.id, movimientos, mensualidades);
+      const saldoInicialCentavos = saldosIniciales
+        .filter(s => s.tarjetaId === tarjeta.id && s.periodoId === periodo.id)
+        .reduce((total, s) => total + s.montoCentavos, 0);
+      const saldo = calcularSaldoPeriodo(periodo.id, movimientos, mensualidades) + saldoInicialCentavos;
       const pagado = pagos.filter(p => p.periodoId === periodo.id).reduce((s, p) => s + p.montoCentavos, 0);
       return {
         tarjeta,

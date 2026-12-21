@@ -26,5 +26,11 @@ export const routes: Routes = [
     title: 'MSI | Card Control',
     loadComponent: () => import('./features/meses-sin-intereses/msi-page').then(m => m.MsiPage),
   },
+  {
+    path: 'saldos-iniciales',
+    title: 'Saldos iniciales | Card Control',
+    loadComponent: () =>
+      import('./features/saldos-iniciales/pages/saldos-iniciales-page').then(m => m.SaldosInicialesPage),
+  },
   { path: '**', redirectTo: '' },
 ];

@@ -1,3 +1,4 @@
+import type { SaldoInicial } from '../features/saldos-iniciales/domain/saldo-inicial.model';
 import type { ConfiguracionCorte } from './models';
 import Dexie, { Table } from 'dexie';
 import {
@@ -11,6 +12,7 @@ import {
   VencimientoPeriodo,
 } from './models';
 export class TarjetasDatabase extends Dexie {
+  saldosIniciales!: Table<SaldoInicial, string>;
   configuracionesCorte!: Table<ConfiguracionCorte, string>;
   tarjetas!: Table<TarjetaCredito, string>;
   periodos!: Table<PeriodoFacturacion, string>;
@@ -34,6 +36,7 @@ export class TarjetasDatabase extends Dexie {
     });
     this.version(2).stores({ vencimientos: 'id, tarjetaId' });
     this.version(3).stores({ configuracionesCorte: 'id, tarjetaId, [tarjetaId+desdePeriodo]' });
+    this.version(4).stores({ saldosIniciales: 'id, tarjetaId, periodoId, [tarjetaId+periodoId]' });
   }
 }
 export const db = new TarjetasDatabase();
