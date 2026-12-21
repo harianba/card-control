@@ -1,0 +1,88 @@
+<p-toast />
+<main class="wrap">
+  <section class="panel">
+    <a routerLink="/">← Volver al resumen</a>
+    <h1>Suscripciones</h1>
+    <p>Administra cargos programados. No se crean compras automáticamente.</p>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (cargando()) {
+      <p>Cargando...</p>
+    }
+    <form [formGroup]="form" (ngSubmit)="guardar()" class="cc-admin-form">
+      <div class="cc-admin-fields">
+        <label for="sub-tarjeta"
+          >Tarjeta
+          <p-select
+            inputId="sub-tarjeta"
+            formControlName="tarjetaId"
+            [options]="tarjetas()"
+            optionLabel="nombre"
+            optionValue="id"
+            placeholder="Selecciona una tarjeta" />
+        </label>
+        <label for="sub-nombre"
+          >Nombre
+          <input pInputText id="sub-nombre" formControlName="nombre" />
+        </label>
+        <label for="sub-monto"
+          >Importe (MXN)
+          <p-input-number
+            inputId="sub-monto"
+            formControlName="monto"
+            mode="currency"
+            currency="MXN"
+            locale="es-MX"
+            [min]="0.01" />
+        </label>
+        <label for="sub-frecuencia"
+          >Frecuencia
+          <p-select
+            inputId="sub-frecuencia"
+            formControlName="frecuencia"
+            [options]="frecuencias"
+            optionLabel="label"
+            optionValue="value" />
+        </label>
+        <label for="sub-fecha"
+          >Próximo cobro
+          <p-datepicker
+            inputId="sub-fecha"
+            formControlName="proximoCobro"
+            dateFormat="dd/mm/yy"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            [readonlyInput]="true" />
+        </label>
+      </div>
+      <p-button
+        type="submit"
+        [label]="editandoId() ? 'Actualizar' : 'Guardar suscripción'"
+        [disabled]="form.invalid || guardando()"
+        [loading]="guardando()" />
+      @if (editandoId()) {
+        <p-button type="button" label="Cancelar edición" severity="secondary" (onClick)="cancelar()" />
+      }
+    </form>
+    <h2>Registradas</h2>
+    @for (s of suscripciones(); track s.id) {
+      <article>
+        <strong>{{ s.nombre }}</strong> · {{ moneda(s.montoCentavos) }} · {{ s.frecuencia }} · Próximo cobro:
+        {{ s.proximoCobro }} ·
+        {{ s.activa ? 'Activa' : 'Inactiva' }}
+        <p-button type="button" label="Editar" severity="secondary" [disabled]="guardando()" (onClick)="editar(s)" />
+        @if (s.activa) {
+          <p-button
+            type="button"
+            label="Desactivar"
+            severity="danger"
+            [disabled]="guardando()"
+            (onClick)="desactivar(s)" />
+        }
+      </article>
+    } @empty {
+      <p>No hay suscripciones registradas.</p>
+    }
+  </section>
+</main>

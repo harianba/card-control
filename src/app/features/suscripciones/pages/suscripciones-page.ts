@@ -1,0 +1,169 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { DatePickerModule } from 'primeng/datepicker';
+import { MessageService } from 'primeng/api';
+import { ToastModule } from 'primeng/toast';
+import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
+import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
+import { FRECUENCIA_MENSUAL } from '../../../core/models';
+import type { FrecuenciaMensual, Suscripcion, TarjetaCredito } from '../../../core/models';
+
+function fechaLocalAISO(fecha: Date): string {
+  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+}
+
+function fechaISOALocal(valor: string): Date {
+  const [anio, mes, dia] = valor.split('-').map(Number);
+  return new Date(anio, mes - 1, dia);
+}
+
+@Component({
+  selector: 'app-suscripciones-page',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ButtonModule,
+    SelectModule,
+    InputNumberModule,
+    InputTextModule,
+    DatePickerModule,
+    ToastModule,
+  ],
+  providers: [MessageService],
+  templateUrl: './suscripciones-page.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class SuscripcionesPage {
+  private readonly fb = inject(FormBuilder);
+  private readonly tarjetasRepo = inject(TarjetasRepository);
+  private readonly repo = inject(SuscripcionesRepository);
+  private readonly messages = inject(MessageService);
+  protected readonly tarjetas = signal<TarjetaCredito[]>([]);
+  protected readonly suscripciones = signal<Suscripcion[]>([]);
+  protected readonly cargando = signal(true);
+  protected readonly guardando = signal(false);
+  protected readonly error = signal('');
+  protected readonly editandoId = signal<string | null>(null);
+  protected readonly frecuencias = [
+    { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
+    { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
+  ];
+
+  protected readonly form = this.fb.group({
+    tarjetaId: this.fb.nonNullable.control('', Validators.required),
+    nombre: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(120)]),
+    monto: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
+    frecuencia: this.fb.nonNullable.control<FrecuenciaMensual>(FRECUENCIA_MENSUAL.MENSUAL),
+    proximoCobro: this.fb.control<Date | null>(null, Validators.required),
+  });
+
+  constructor() {
+    void this.cargar();
+  }
+
+  private async cargar(): Promise<void> {
+    this.cargando.set(true);
+    try {
+      const [datos, suscripciones] = await Promise.all([
+        this.tarjetasRepo.cargarTodo(),
+        this.repo.obtenerSuscripciones(),
+      ]);
+      this.tarjetas.set(datos.tarjetas);
+      this.suscripciones.set(suscripciones);
+      this.error.set('');
+    } catch (e) {
+      this.error.set(String(e));
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  protected editar(s: Suscripcion): void {
+    this.editandoId.set(s.id);
+    this.form.setValue({
+      tarjetaId: s.tarjetaId,
+      nombre: s.nombre,
+      monto: s.montoCentavos / 100,
+      frecuencia: s.frecuencia,
+      proximoCobro: fechaISOALocal(s.proximoCobro),
+    });
+    this.form.controls.tarjetaId.disable();
+  }
+
+  protected cancelar(): void {
+    this.editandoId.set(null);
+    this.form.controls.tarjetaId.enable();
+    this.form.reset({
+      tarjetaId: '',
+      nombre: '',
+      monto: null,
+      frecuencia: FRECUENCIA_MENSUAL.MENSUAL,
+      proximoCobro: null,
+    });
+  }
+
+  protected async guardar(): Promise<void> {
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.guardando()) return;
+    const v = this.form.getRawValue();
+    if (
+      v.monto === null ||
+      !Number.isFinite(v.monto) ||
+      !(v.proximoCobro instanceof Date) ||
+      !Number.isFinite(v.proximoCobro.getTime())
+    )
+      return;
+    const montoCentavos = Math.round(v.monto * 100);
+    if (Math.abs(v.monto * 100 - montoCentavos) > 0.000001) {
+      this.messages.add({ severity: 'error', summary: 'Importe invalido', detail: 'Solo se permiten dos decimales.' });
+      return;
+    }
+    const id = this.editandoId();
+    const anterior = id ? this.suscripciones().find(s => s.id === id) : undefined;
+    const s: Suscripcion = {
+      id: id ?? crypto.randomUUID(),
+      tarjetaId: v.tarjetaId,
+      nombre: v.nombre.trim(),
+      montoCentavos,
+      frecuencia: v.frecuencia,
+      proximoCobro: fechaLocalAISO(v.proximoCobro),
+      activa: anterior?.activa ?? true,
+    };
+    this.guardando.set(true);
+    try {
+      if (id) await this.repo.actualizarSuscripcion(s);
+      else await this.repo.guardarSuscripcion(s);
+      this.cancelar();
+      await this.cargar();
+      this.messages.add({ severity: 'success', summary: 'Suscripcion guardada' });
+    } catch (e) {
+      this.messages.add({ severity: 'error', summary: 'No se pudo guardar', detail: String(e) });
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  protected async desactivar(s: Suscripcion): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    try {
+      await this.repo.desactivarSuscripcion(s.id);
+      await this.cargar();
+      this.messages.add({ severity: 'success', summary: 'Suscripcion desactivada' });
+    } catch (e) {
+      this.messages.add({ severity: 'error', summary: 'No se pudo desactivar', detail: String(e) });
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  protected moneda(centavos: number): string {
+    return (centavos / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  }
+}
