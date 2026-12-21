@@ -29,6 +29,10 @@
             <label for="mes"
               >Mes <p-select id="mes" formControlName="mes" [options]="meses" optionLabel="label" optionValue="value"
             /></label>
+            <label for="tipoSaldo"
+              >Tipo de saldo bancario
+              <p-select formControlName="tipoSaldo" [options]="tiposSaldo" optionLabel="label" optionValue="value" />
+            </label>
             <label for="saldoBanco"
               >Saldo bancario (MXN)
               <p-input-number
@@ -54,6 +58,17 @@
           <p>
             MSI del periodo: <strong>{{ moneda(cargos().msi) }}</strong>
           </p>
+          <p>
+            Pagos registrados en este periodo: <strong>{{ moneda(totalPagado()) }}</strong>
+          </p>
+          @if (conciliacion(); as resultado) {
+            <p>
+              Saldo original reconstruido: <strong>{{ moneda(resultado.saldoOriginalCentavos) }}</strong>
+            </p>
+            <p>
+              Saldo pendiente después de pagos: <strong>{{ moneda(resultado.pendienteCentavos) }}</strong>
+            </p>
+          }
           <p>
             Otros cargos registrados: <strong>{{ moneda(cargos().otros) }}</strong>
           </p>

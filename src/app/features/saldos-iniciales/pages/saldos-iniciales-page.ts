@@ -1,3 +1,4 @@
+import { conciliarSaldoConPagos, type TipoSaldoBancario } from '../domain/conciliacion-pagos';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -10,10 +11,9 @@ import { MessageService } from 'primeng/api';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { startWith } from 'rxjs';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
-import { TarjetaCredito, Movimiento, MensualidadMSI } from '../../../core/models';
+import { TarjetaCredito, Movimiento, MensualidadMSI, PagoTarjeta } from '../../../core/models';
 import { crearPeriodoVigente } from '../../../core/cortes-vigentes';
 import { centavos } from '../../../core/calculos';
-import { calcularAjusteSaldoInicial } from '../domain/saldo-inicial.calculos';
 import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
 
 @Component({
@@ -39,6 +39,12 @@ export class SaldosInicialesPage {
   protected readonly tarjetas = signal<TarjetaCredito[]>([]);
   protected readonly movimientos = signal<Movimiento[]>([]);
   protected readonly mensualidades = signal<MensualidadMSI[]>([]);
+  protected readonly pagos = signal<PagoTarjeta[]>([]);
+  protected readonly tiposSaldo: { label: string; value: TipoSaldoBancario }[] = [
+    { label: 'Saldo original del estado de cuenta', value: 'ESTADO_CUENTA_ORIGINAL' },
+    { label: 'Saldo restante después de pagos', value: 'SALDO_RESTANTE' },
+  ];
+
   protected readonly guardando = signal(false);
   protected readonly cargando = signal(true);
   protected readonly error = signal('');
@@ -68,6 +74,7 @@ export class SaldosInicialesPage {
     ]),
     mes: this.fb.nonNullable.control(new Date().getMonth() + 1, Validators.required),
     saldoBanco: this.fb.control<number | null>(null, [Validators.required, Validators.min(0)]),
+    tipoSaldo: this.fb.nonNullable.control<TipoSaldoBancario>('ESTADO_CUENTA_ORIGINAL', Validators.required),
   });
 
   private readonly cambios = toSignal(this.form.valueChanges.pipe(startWith(this.form.getRawValue())), {
@@ -96,21 +103,34 @@ export class SaldosInicialesPage {
     };
   });
 
-  protected readonly ajuste = computed(() => {
+  protected readonly pagosDelPeriodo = computed(() => {
+    const periodo = this.periodo();
+    if (!periodo) return [];
+    return this.pagos().filter(p => p.periodoId === periodo.id && p.tarjetaId === periodo.tarjetaId);
+  });
+
+  protected readonly totalPagado = computed(() =>
+    this.pagosDelPeriodo().reduce((total, pago) => total + pago.montoCentavos, 0),
+  );
+
+  protected readonly conciliacion = computed(() => {
     const saldo = this.cambios().saldoBanco;
     if (saldo === null || saldo === undefined || !Number.isFinite(saldo) || saldo < 0) return null;
     try {
-      return calcularAjusteSaldoInicial({
-        saldoEstadoCuentaCentavos: centavos(saldo),
+      return conciliarSaldoConPagos({
+        tipoSaldo: this.cambios().tipoSaldo ?? 'ESTADO_CUENTA_ORIGINAL',
+        saldoBancoCentavos: centavos(saldo),
         comprasRegistradasCentavos: this.cargos().compras,
         cuotasMsiRegistradasCentavos: this.cargos().msi,
         otrosCargosRegistradosCentavos: this.cargos().otros,
+        pagosAplicadosCentavos: this.totalPagado(),
       });
     } catch {
       return null;
     }
   });
 
+  protected readonly ajuste = computed(() => this.conciliacion()?.ajusteInicialCentavos ?? null);
   protected readonly corteNoCompatible = computed(() => this.tarjetasConCortes().has(this.cambios().tarjetaId ?? ''));
   protected readonly yaRegistrado = computed(() => this.registrados().has(this.periodo()?.id ?? ''));
   constructor() {
@@ -123,6 +143,7 @@ export class SaldosInicialesPage {
       this.tarjetas.set(data.tarjetas);
       this.movimientos.set(data.movimientos);
       this.mensualidades.set(data.mensualidades);
+      this.pagos.set(data.pagos);
       const reglas = await Promise.all(data.tarjetas.map(t => this.repo.obtenerConfiguracionesCorte(t.id)));
       this.tarjetasConCortes.set(new Set(data.tarjetas.filter((t, i) => reglas[i].length > 0).map(t => t.id)));
       const saldos = await Promise.all(data.tarjetas.map(t => this.repo.obtenerSaldosIniciales(t.id)));
