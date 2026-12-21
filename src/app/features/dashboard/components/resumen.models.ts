@@ -5,6 +5,7 @@ export interface TarjetaResumen {
   saldo: number;
   pagado: number;
   pendiente: number;
+  saldoFavorCentavos: number;
   estado: EstadoPago;
 }
 export interface RegistrarPago {

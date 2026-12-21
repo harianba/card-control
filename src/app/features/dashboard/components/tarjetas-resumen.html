@@ -40,6 +40,11 @@
           <p>
             Pendiente: <b>{{ dinero(r.pendiente) }}</b>
           </p>
+          @if (r.saldoFavorCentavos > 0) {
+            <p class="cc-credit-balance" role="status">
+              Saldo a favor: <strong>{{ dinero(r.saldoFavorCentavos) }}</strong>
+            </p>
+          }
           <div class="row">
             <p-input-number
               placeholder="Ej: 1000"

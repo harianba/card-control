@@ -31,8 +31,12 @@ describe('Saldo pendiente y saldo a favor', () => {
   });
 
   it.each([
-    [-1, 0], [100, -1], [1.5, 0], [0, Number.NaN],
-    [Number.POSITIVE_INFINITY, 0], [Number.MAX_SAFE_INTEGER + 1, 0],
+    [-1, 0],
+    [100, -1],
+    [1.5, 0],
+    [0, Number.NaN],
+    [Number.POSITIVE_INFINITY, 0],
+    [Number.MAX_SAFE_INTEGER + 1, 0],
   ])('rechaza importes inválidos: %s, %s', (saldo, pagos) => {
     expect(() => calcularSaldoAFavor(saldo, pagos)).toThrow();
   });
