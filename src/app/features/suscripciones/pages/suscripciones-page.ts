@@ -22,6 +22,8 @@ function fechaISOALocal(valor: string): Date {
   return new Date(anio, mes - 1, dia);
 }
 
+import { ProximosCobros } from './proximos-cobros';
+
 @Component({
   selector: 'app-suscripciones-page',
   standalone: true,
@@ -33,8 +35,7 @@ function fechaISOALocal(valor: string): Date {
     InputNumberModule,
     InputTextModule,
     DatePickerModule,
-    ToastModule,
-  ],
+    ToastModule, ProximosCobros],
   providers: [MessageService],
   templateUrl: './suscripciones-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
