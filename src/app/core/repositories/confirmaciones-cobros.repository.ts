@@ -3,6 +3,7 @@ import type { ConfirmacionCobroPersistida } from '../../features/suscripciones/d
 import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-cobros';
 import { db, TarjetasDatabase } from '../database';
 import type { Movimiento } from '../models';
+import { validarOcurrencia } from '../../features/suscripciones/domain/validar-ocurrencia';
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmacionesCobrosRepository {
@@ -45,12 +46,23 @@ export class ConfirmacionesCobrosRepository {
           throw new Error('La suscripcion no existe o esta inactiva.');
         }
 
+        validarOcurrencia(suscripcion, fechaProgramada);
+        if (
+          movimiento.suscripcionId !== suscripcion.id ||
+          movimiento.fecha !== fechaProgramada ||
+          movimiento.establecimiento !== suscripcion.nombre
+        ) {
+          throw new Error('El movimiento no corresponde a la ocurrencia.');
+        }
+
         if (suscripcion.tarjetaId !== movimiento.tarjetaId || suscripcion.montoCentavos !== movimiento.montoCentavos) {
           throw new Error('El movimiento no coincide con la suscripcion.');
         }
 
-        if (!(await database.tarjetas.get(movimiento.tarjetaId))) {
-          throw new Error('La tarjeta no existe.');
+        const tarjeta = await database.tarjetas.get(movimiento.tarjetaId);
+
+        if (!tarjeta || !tarjeta.activa) {
+          throw new Error('La tarjeta no existe o está inactiva.');
         }
 
         if (await database.confirmacionesCobro.get(id)) {

@@ -2,7 +2,7 @@ import Dexie from 'dexie';
 import { IDBKeyRange, indexedDB } from 'fake-indexeddb';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-cobros';
-import { Movimiento } from '../models';
+import { FRECUENCIA_MENSUAL, Movimiento } from '../models';
 
 Dexie.dependencies.indexedDB = indexedDB;
 Dexie.dependencies.IDBKeyRange = IDBKeyRange;
@@ -183,5 +183,75 @@ describe('Confirmaciones de cobros en Dexie', () => {
 
     expect(await db.movimientos.count()).toBe(0);
     expect(await db.confirmacionesCobro.count()).toBe(0);
+  });
+  it('rechaza una fecha fuera de la programación mensual', async () => {
+    await expect(
+      repository.confirmarCobro(suscripcion.id, '2027-01-17', {
+        ...crearMovimiento(),
+        fecha: '2027-01-17',
+      }),
+    ).rejects.toThrow('La fecha no corresponde a una ocurrencia programada.');
+
+    expect(await db.movimientos.count()).toBe(0);
+    expect(await db.confirmacionesCobro.count()).toBe(0);
+  });
+
+  it('rechaza una fecha anterior al próximo cobro', async () => {
+    await expect(
+      repository.confirmarCobro(suscripcion.id, '2026-12-10', {
+        ...crearMovimiento(),
+        fecha: '2026-12-10',
+      }),
+    ).rejects.toThrow('La ocurrencia es anterior al próximo cobro.');
+
+    expect(await db.movimientos.count()).toBe(0);
+  });
+
+  it('rechaza un movimiento asociado a otra suscripción', async () => {
+    await expect(
+      repository.confirmarCobro(suscripcion.id, '2027-01-10', {
+        ...crearMovimiento(),
+        suscripcionId: 'otra-suscripcion',
+      }),
+    ).rejects.toThrow('El movimiento no corresponde a la ocurrencia.');
+
+    expect(await db.movimientos.count()).toBe(0);
+  });
+
+  it('rechaza movimientos con fecha diferente a la ocurrencia', async () => {
+    await expect(
+      repository.confirmarCobro(suscripcion.id, '2027-01-10', {
+        ...crearMovimiento(),
+        fecha: '2027-01-11',
+      }),
+    ).rejects.toThrow('El movimiento no corresponde a la ocurrencia.');
+
+    expect(await db.movimientos.count()).toBe(0);
+  });
+
+  it('rechaza confirmaciones con tarjeta inactiva', async () => {
+    await db.tarjetas.update(tarjeta.id, {
+      activa: false,
+    });
+
+    await expect(repository.confirmarCobro(suscripcion.id, '2027-01-10', crearMovimiento())).rejects.toThrow(
+      'La tarjeta no existe o está inactiva.',
+    );
+
+    expect(await db.movimientos.count()).toBe(0);
+    expect(await db.confirmacionesCobro.count()).toBe(0);
+  });
+  it('acepta una ocurrencia anual programada', async () => {
+    await db.suscripciones.update(suscripcion.id, {
+      frecuencia: FRECUENCIA_MENSUAL.ANUAL,
+    });
+
+    await repository.confirmarCobro(suscripcion.id, '2028-01-10', {
+      ...crearMovimiento(),
+      fecha: '2028-01-10',
+    });
+
+    expect(await db.movimientos.count()).toBe(1);
+    expect(await db.confirmacionesCobro.count()).toBe(1);
   });
 });
