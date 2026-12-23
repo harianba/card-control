@@ -1,17 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
-import { DatePickerModule } from 'primeng/datepicker';
-import { MessageService } from 'primeng/api';
+import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
-import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
-import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
-import { FRECUENCIA_MENSUAL } from '../../../core/models';
 import type { FrecuenciaMensual, Suscripcion, TarjetaCredito } from '../../../core/models';
+import { FRECUENCIA_MENSUAL } from '../../../core/models';
+import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
+import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
 
 function fechaLocalAISO(fecha: Date): string {
   return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
@@ -22,7 +22,11 @@ function fechaISOALocal(valor: string): Date {
   return new Date(anio, mes - 1, dia);
 }
 
+import { ConfirmacionesCobrosRepository } from '../../../core/repositories/confirmaciones-cobros.repository';
+import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
+import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
+import { CobroProyectado } from '../domain/proyeccion-suscripciones';
 
 @Component({
   selector: 'app-suscripciones-page',
@@ -47,6 +51,8 @@ export class SuscripcionesPage {
   private readonly tarjetasRepo = inject(TarjetasRepository);
   private readonly repo = inject(SuscripcionesRepository);
   private readonly messages = inject(MessageService);
+  private readonly confirmarCobroService = inject(ConfirmarCobroService);
+  private readonly confirmacionesRepository = inject(ConfirmacionesCobrosRepository);
   protected readonly tarjetas = signal<TarjetaCredito[]>([]);
   protected readonly suscripciones = signal<Suscripcion[]>([]);
   protected readonly cargando = signal(true);
@@ -57,6 +63,9 @@ export class SuscripcionesPage {
     { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
     { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
   ];
+
+  protected readonly confirmaciones = signal<ConfirmacionCobro[]>([]);
+  protected readonly procesandoCobroId = signal<string | null>(null);
 
   protected readonly form = this.fb.group({
     tarjetaId: this.fb.nonNullable.control('', Validators.required),
@@ -79,6 +88,7 @@ export class SuscripcionesPage {
       ]);
       this.tarjetas.set(datos.tarjetas);
       this.suscripciones.set(suscripciones);
+      await this.cargarConfirmaciones(suscripciones);
       this.error.set('');
     } catch (e) {
       this.error.set(String(e));
@@ -168,5 +178,48 @@ export class SuscripcionesPage {
 
   protected moneda(centavos: number): string {
     return (centavos / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  }
+
+  private async cargarConfirmaciones(suscripciones: Suscripcion[]): Promise<void> {
+    const resultados = await Promise.all(
+      suscripciones.map(s => this.confirmacionesRepository.obtenerConfirmaciones(s.id)),
+    );
+
+    this.confirmaciones.set(
+      resultados.flat().map(c => ({
+        ocurrenciaId: c.id,
+        movimientoId: c.movimientoId,
+      })),
+    );
+  }
+
+  protected async confirmarCobro(cobro: CobroProyectado): Promise<void> {
+    if (this.procesandoCobroId()) return;
+
+    const ocurrenciaId = idOcurrencia(cobro.suscripcionId, cobro.fecha);
+
+    this.procesandoCobroId.set(ocurrenciaId);
+
+    try {
+      const resultado = await this.confirmarCobroService.confirmar(cobro);
+
+      await this.cargarConfirmaciones(this.suscripciones());
+
+      this.messages.add({
+        severity: 'success',
+        summary: 'Cobro confirmado',
+        detail: `Movimiento registrado en el periodo ${resultado.mes}/${resultado.anio}.`,
+        life: 4500,
+      });
+    } catch (e) {
+      this.messages.add({
+        severity: 'error',
+        summary: 'No se pudo confirmar el cobro',
+        detail: e instanceof Error ? e.message : String(e),
+        life: 6000,
+      });
+    } finally {
+      this.procesandoCobroId.set(null);
+    }
   }
 }

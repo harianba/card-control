@@ -85,5 +85,10 @@
       <p>No hay suscripciones registradas.</p>
     }
   </section>
-  <app-proximos-cobros [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
+  <app-proximos-cobros
+    [suscripciones]="suscripciones()"
+    [tarjetas]="tarjetas()"
+    [confirmaciones]="confirmaciones()"
+    [procesandoId]="procesandoCobroId()"
+    (confirmar)="confirmarCobro($event)" />
 </main>
