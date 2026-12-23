@@ -281,4 +281,53 @@ describe('Confirmaciones de cobros en Dexie', () => {
     expect(confirmaciones).toHaveLength(1);
     expect(confirmaciones[0].movimientoId).toBe(movimiento.id);
   });
+
+  it('encuentra compras manuales coincidentes', async () => {
+    await db.movimientos.add({
+      ...crearMovimiento('compra-manual'),
+      suscripcionId: undefined,
+    });
+
+    const coincidencias = await repository.buscarMovimientosCoincidentes(tarjeta.id, '2027-01-10', 19900, 'Netflix');
+
+    expect(coincidencias).toHaveLength(1);
+    expect(coincidencias[0].id).toBe('compra-manual');
+  });
+
+  it('excluye compras que ya están vinculadas', async () => {
+    await db.movimientos.add({
+      ...crearMovimiento('compra-vinculada'),
+      suscripcionId: undefined,
+    });
+
+    await repository.vincularMovimientoExistente(suscripcion.id, '2027-01-10', 'compra-vinculada');
+
+    const coincidencias = await repository.buscarMovimientosCoincidentes(tarjeta.id, '2027-01-10', 19900, 'Netflix');
+
+    expect(coincidencias).toHaveLength(0);
+  });
+
+  it('no devuelve movimientos de otras tarjetas', async () => {
+    await db.movimientos.add({
+      ...crearMovimiento('otra-compra'),
+      tarjetaId: 'otra-tarjeta',
+      suscripcionId: undefined,
+    });
+
+    const coincidencias = await repository.buscarMovimientosCoincidentes(tarjeta.id, '2027-01-10', 19900, 'Netflix');
+
+    expect(coincidencias).toHaveLength(0);
+  });
+
+  it('ignora movimientos con importe diferente', async () => {
+    await db.movimientos.add({
+      ...crearMovimiento('compra-diferente'),
+      montoCentavos: 25000,
+      suscripcionId: undefined,
+    });
+
+    const coincidencias = await repository.buscarMovimientosCoincidentes(tarjeta.id, '2027-01-10', 19900, 'Netflix');
+
+    expect(coincidencias).toHaveLength(0);
+  });
 });

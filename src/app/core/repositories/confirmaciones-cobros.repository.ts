@@ -154,4 +154,31 @@ export class ConfirmacionesCobrosRepository {
       },
     );
   }
+
+  async buscarMovimientosCoincidentes(
+    tarjetaId: string,
+    fecha: string,
+    montoCentavos: number,
+    establecimiento: string,
+  ): Promise<Movimiento[]> {
+    const { database } = this;
+
+    const movimientos = await database.movimientos.where('tarjetaId').equals(tarjetaId).toArray();
+
+    const confirmaciones = await database.confirmacionesCobro.toArray();
+
+    const movimientosConfirmados = new Set(confirmaciones.map(c => c.movimientoId));
+
+    const nombreNormalizado = establecimiento.trim().toLocaleLowerCase('es-MX');
+
+    return movimientos.filter(
+      m =>
+        m.tipo === 'COMPRA' &&
+        m.fecha === fecha &&
+        m.montoCentavos === montoCentavos &&
+        m.establecimiento.trim().toLocaleLowerCase('es-MX') === nombreNormalizado &&
+        !movimientosConfirmados.has(m.id) &&
+        !m.suscripcionId,
+    );
+  }
 }
