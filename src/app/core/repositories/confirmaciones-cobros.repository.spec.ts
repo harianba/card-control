@@ -262,4 +262,23 @@ describe('Confirmaciones de cobros en Dexie', () => {
     expect(await db.movimientos.count()).toBe(1);
     expect(await db.confirmacionesCobro.count()).toBe(1);
   });
+
+  it('vincula una compra existente sin duplicar movimientos', async () => {
+    const movimiento = crearMovimiento('compra-manual');
+
+    await db.movimientos.add({
+      ...movimiento,
+      suscripcionId: undefined,
+    });
+
+    await repository.vincularMovimientoExistente(suscripcion.id, '2027-01-10', movimiento.id);
+
+    expect(await db.movimientos.count()).toBe(1);
+    expect(await db.confirmacionesCobro.count()).toBe(1);
+
+    const confirmaciones = await repository.obtenerConfirmaciones(suscripcion.id);
+
+    expect(confirmaciones).toHaveLength(1);
+    expect(confirmaciones[0].movimientoId).toBe(movimiento.id);
+  });
 });

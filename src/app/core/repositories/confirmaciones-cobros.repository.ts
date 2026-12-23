@@ -77,4 +77,81 @@ export class ConfirmacionesCobrosRepository {
       },
     );
   }
+
+  async vincularMovimientoExistente(
+    suscripcionId: string,
+    fechaProgramada: string,
+    movimientoId: string,
+  ): Promise<void> {
+    const { database } = this;
+    const id = idOcurrencia(suscripcionId, fechaProgramada);
+
+    if (!movimientoId.trim()) {
+      throw new Error('Identificador de movimiento inválido.');
+    }
+
+    await database.transaction(
+      'rw',
+      database.suscripciones,
+      database.tarjetas,
+      database.movimientos,
+      database.confirmacionesCobro,
+      async () => {
+        const suscripcion = await database.suscripciones.get(suscripcionId);
+
+        if (!suscripcion || !suscripcion.activa) {
+          throw new Error('La suscripción no existe o está inactiva.');
+        }
+
+        validarOcurrencia(suscripcion, fechaProgramada);
+
+        const tarjeta = await database.tarjetas.get(suscripcion.tarjetaId);
+
+        if (!tarjeta || !tarjeta.activa) {
+          throw new Error('La tarjeta no existe o está inactiva.');
+        }
+
+        if (await database.confirmacionesCobro.get(id)) {
+          throw new Error('Este cobro ya fue confirmado.');
+        }
+
+        const movimiento = await database.movimientos.get(movimientoId);
+
+        if (!movimiento) {
+          throw new Error('El movimiento no existe.');
+        }
+
+        if (
+          movimiento.tarjetaId !== suscripcion.tarjetaId ||
+          movimiento.tipo !== 'COMPRA' ||
+          movimiento.montoCentavos !== suscripcion.montoCentavos ||
+          movimiento.fecha !== fechaProgramada ||
+          movimiento.establecimiento.trim().toLocaleLowerCase('es-MX') !==
+            suscripcion.nombre.trim().toLocaleLowerCase('es-MX')
+        ) {
+          throw new Error('El movimiento no coincide con el cobro programado.');
+        }
+
+        if (movimiento.suscripcionId && movimiento.suscripcionId !== suscripcion.id) {
+          throw new Error('El movimiento pertenece a otra suscripción.');
+        }
+
+        const vinculacionExistente = await database.confirmacionesCobro
+          .where('movimientoId')
+          .equals(movimientoId)
+          .first();
+
+        if (vinculacionExistente) {
+          throw new Error('El movimiento ya está vinculado a otra confirmación.');
+        }
+
+        await database.confirmacionesCobro.add({
+          id,
+          suscripcionId,
+          fechaProgramada,
+          movimientoId,
+        });
+      },
+    );
+  }
 }
