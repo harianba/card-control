@@ -1,17 +1,13 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 import type { ConfirmacionCobroPersistida } from '../../features/suscripciones/domain/confirmacion-cobros';
 import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-cobros';
-import { db, TarjetasDatabase } from '../database';
-import type { Movimiento } from '../models';
 import { validarOcurrencia } from '../../features/suscripciones/domain/validar-ocurrencia';
+import { TARJETAS_DATABASE } from '../database.token';
+import type { Movimiento } from '../models';
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmacionesCobrosRepository {
-  private readonly database: TarjetasDatabase;
-
-  constructor(database: TarjetasDatabase = db) {
-    this.database = database;
-  }
+  private readonly database = inject(TARJETAS_DATABASE);
 
   obtenerConfirmaciones(suscripcionId: string): Promise<ConfirmacionCobroPersistida[]> {
     return this.database.confirmacionesCobro.where('suscripcionId').equals(suscripcionId).toArray();

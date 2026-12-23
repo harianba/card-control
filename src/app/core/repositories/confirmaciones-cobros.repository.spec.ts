@@ -1,16 +1,12 @@
-import Dexie from 'dexie';
-import { IDBKeyRange, indexedDB } from 'fake-indexeddb';
+import { TestBed } from '@angular/core/testing';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-cobros';
+import { db } from '../database';
+import { TARJETAS_DATABASE } from '../database.token';
 import { FRECUENCIA_MENSUAL, Movimiento } from '../models';
 
-Dexie.dependencies.indexedDB = indexedDB;
-Dexie.dependencies.IDBKeyRange = IDBKeyRange;
-
-const { db } = await import('../database');
 const { ConfirmacionesCobrosRepository } = await import('./confirmaciones-cobros.repository');
-
-const repository = new ConfirmacionesCobrosRepository(db);
+let repository: InstanceType<typeof ConfirmacionesCobrosRepository>;
 
 const tarjeta = {
   id: 'tarjeta-test',
@@ -47,6 +43,18 @@ function crearMovimiento(id = 'movimiento-test'): Movimiento {
 
 describe('Confirmaciones de cobros en Dexie', () => {
   beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        ConfirmacionesCobrosRepository,
+        {
+          provide: TARJETAS_DATABASE,
+          useValue: db,
+        },
+      ],
+    });
+
+    repository = TestBed.inject(ConfirmacionesCobrosRepository);
+
     await db.open();
 
     await db.transaction('rw', db.confirmacionesCobro, db.movimientos, db.suscripciones, db.tarjetas, async () => {
