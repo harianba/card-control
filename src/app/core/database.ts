@@ -26,8 +26,8 @@ export class TarjetasDatabase extends Dexie {
   pagos!: Table<PagoTarjeta, string>;
   vencimientos!: Table<VencimientoPeriodo, string>;
 
-  constructor() {
-    super('controlTarjetas');
+  constructor(nombre = 'controlTarjetas') {
+    super(nombre);
     this.version(1).stores({
       tarjetas: 'id, nombre',
       periodos: 'id, tarjetaId, [anio+mes]',
@@ -41,6 +41,20 @@ export class TarjetasDatabase extends Dexie {
     this.version(3).stores({ configuracionesCorte: 'id, tarjetaId, [tarjetaId+desdePeriodo]' });
     this.version(4).stores({ saldosIniciales: 'id, tarjetaId, periodoId, [tarjetaId+periodoId]' });
     this.version(5).stores({ confirmacionesCobro: 'id, suscripcionId, movimientoId' });
+    this.version(6)
+      .stores({
+        suscripciones: 'id, tarjetaId, estado',
+      })
+      .upgrade(async tx => {
+        await tx
+          .table<Suscripcion, string>('suscripciones')
+          .toCollection()
+          .modify(suscripcion => {
+            if (suscripcion.estado) return;
+
+            suscripcion.estado = suscripcion.activa ? 'ACTIVA' : 'SUSPENDIDA';
+          });
+      });
   }
 }
 export const db = new TarjetasDatabase();
