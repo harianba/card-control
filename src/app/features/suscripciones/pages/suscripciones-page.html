@@ -85,5 +85,56 @@
       <p>No hay suscripciones registradas.</p>
     }
   </section>
-  <app-proximos-cobros [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
+  <app-proximos-cobros
+    [suscripciones]="suscripciones()"
+    [tarjetas]="tarjetas()"
+    [confirmaciones]="confirmaciones()"
+    [procesandoId]="procesandoCobroId()"
+    (confirmar)="confirmarCobro($event)" />
+
+  <p-dialog
+    header="Posible compra duplicada"
+    [visible]="dialogoConciliacion()"
+    (visibleChange)="!$event && cerrarConciliacion()"
+    [modal]="true"
+    [closable]="!procesandoCobroId()"
+    [dismissableMask]="false"
+    [style]="{ width: 'min(95vw, 36rem)' }">
+    <p>
+      Encontramos compras que podrían corresponder a este cobro. Selecciona una compra existente o registra un
+      movimiento nuevo.
+    </p>
+
+    @for (m of coincidencias(); track m.id) {
+      <article>
+        <p>
+          <strong>{{ m.establecimiento }}</strong>
+          · {{ m.fecha }} · {{ moneda(m.montoCentavos) }}
+        </p>
+
+        <p-button
+          type="button"
+          label="Vincular esta compra"
+          severity="secondary"
+          [disabled]="procesandoCobroId() !== null"
+          (onClick)="vincularCompra(m.id)" />
+      </article>
+    }
+
+    <div>
+      <p-button
+        type="button"
+        label="Registrar nuevo cobro"
+        [loading]="procesandoCobroId() !== null"
+        [disabled]="procesandoCobroId() !== null"
+        (onClick)="confirmarComoNuevo()" />
+
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [disabled]="procesandoCobroId() !== null"
+        (onClick)="cerrarConciliacion()" />
+    </div>
+  </p-dialog>
 </main>

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { db } from '../database';
-import { FRECUENCIA_MENSUAL } from '../models';
 import type { Suscripcion } from '../models';
+import { FRECUENCIA_MENSUAL } from '../models';
 
 export function validarSuscripcion(s: Suscripcion): void {
   if (
@@ -53,5 +53,9 @@ export class SuscripcionesRepository {
   async desactivarSuscripcion(id: string): Promise<void> {
     const modificados = await db.suscripciones.update(id, { activa: false });
     if (modificados !== 1) throw new Error('La suscripcion no existe.');
+  }
+
+  obtenerPorId(id: string): Promise<Suscripcion | undefined> {
+    return db.suscripciones.get(id);
   }
 }

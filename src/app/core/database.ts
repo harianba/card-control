@@ -1,21 +1,19 @@
-import type { SaldoInicial } from '../features/saldos-iniciales/domain/saldo-inicial.model';
-import type { ConfiguracionCorte } from './models';
 import Dexie, { Table } from 'dexie';
+import type { SaldoInicial } from '../features/saldos-iniciales/domain/saldo-inicial.model';
+import { ConfirmacionCobroPersistida } from '../features/suscripciones/domain/confirmacion-cobros';
+import type { ConfiguracionCorte } from './models';
 import {
-  TarjetaCredito,
-  PeriodoFacturacion,
-  Movimiento,
-  PlanMSI,
   MensualidadMSI,
-  Suscripcion,
+  Movimiento,
   PagoTarjeta,
+  PeriodoFacturacion,
+  PlanMSI,
+  Suscripcion,
+  TarjetaCredito,
   VencimientoPeriodo,
 } from './models';
 export class TarjetasDatabase extends Dexie {
-  confirmacionesCobro!: Table<
-    import('../features/suscripciones/domain/confirmacion-cobros').ConfirmacionCobroPersistida,
-    string
-  >;
+  confirmacionesCobro!: Table<ConfirmacionCobroPersistida, string>;
 
   saldosIniciales!: Table<SaldoInicial, string>;
   configuracionesCorte!: Table<ConfiguracionCorte, string>;
