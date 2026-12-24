@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { db } from '../database';
-import { ESTADO_SUSCRIPCION, Suscripcion } from '../models';
+import { ESTADO_SUSCRIPCION, EstadoSuscripcion, Suscripcion } from '../models';
 import { FRECUENCIA_MENSUAL } from '../models';
 import { obtenerEstadoSuscripcion, puedeTransicionar } from '../../features/suscripciones/domain/estado-suscripcion';
 
@@ -84,28 +84,32 @@ export class SuscripcionesRepository {
     });
   }
 
-  async desactivarSuscripcion(id: string): Promise<void> {
-    await db.transaction('rw', db.suscripciones, async () => {
-      const suscripcion = await db.suscripciones.get(id);
-
-      if (!suscripcion) {
-        throw new Error('La suscripcion no existe.');
-      }
-
-      const estado = obtenerEstadoSuscripcion(suscripcion);
-
-      if (!puedeTransicionar(estado, ESTADO_SUSCRIPCION.SUSPENDIDA)) {
-        throw new Error('No se permite suspender esta suscripción.');
-      }
-
-      await db.suscripciones.update(id, {
-        estado: ESTADO_SUSCRIPCION.SUSPENDIDA,
-        activa: false,
-      });
-    });
+  desactivarSuscripcion(id: string): Promise<void> {
+    return this.cambiarEstado(id, ESTADO_SUSCRIPCION.SUSPENDIDA);
   }
 
   obtenerPorId(id: string): Promise<Suscripcion | undefined> {
     return db.suscripciones.get(id);
+  }
+
+  async cambiarEstado(id: string, nuevoEstado: EstadoSuscripcion): Promise<void> {
+    await db.transaction('rw', db.suscripciones, async () => {
+      const suscripcion = await db.suscripciones.get(id);
+
+      if (!suscripcion) {
+        throw new Error('La suscripción no existe.');
+      }
+
+      const estadoActual = obtenerEstadoSuscripcion(suscripcion);
+
+      if (!puedeTransicionar(estadoActual, nuevoEstado)) {
+        throw new Error(`No se permite cambiar de ${estadoActual} a ${nuevoEstado}.`);
+      }
+
+      await db.suscripciones.update(id, {
+        estado: nuevoEstado,
+        activa: nuevoEstado === ESTADO_SUSCRIPCION.ACTIVA,
+      });
+    });
   }
 }
