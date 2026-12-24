@@ -47,7 +47,7 @@
         </label>
         <label for="sub-fecha"
           >Próximo cobro
-          <p-datepicker
+          <p-date-picker
             inputId="sub-fecha"
             formControlName="proximoCobro"
             dateFormat="dd/mm/yy"
@@ -70,15 +70,39 @@
       <article>
         <strong>{{ s.nombre }}</strong> · {{ moneda(s.montoCentavos) }} · {{ s.frecuencia }} · Próximo cobro:
         {{ s.proximoCobro }} ·
-        {{ s.activa ? 'Activa' : 'Inactiva' }}
-        <p-button type="button" label="Editar" severity="secondary" [disabled]="guardando()" (onClick)="editar(s)" />
-        @if (s.activa) {
+        {{ estado(s) }}
+        <p-button
+          type="button"
+          label="Editar"
+          severity="secondary"
+          [disabled]="guardando() || estado(s) === estados.CANCELADA"
+          (onClick)="editar(s)" />
+
+        @if (puedeCambiar(s, estados.ACTIVA)) {
           <p-button
             type="button"
-            label="Desactivar"
+            [label]="estado(s) === estados.PENDIENTE ? 'Activar' : 'Reactivar'"
+            severity="success"
+            [disabled]="guardando()"
+            (onClick)="cambiarEstado(s, estados.ACTIVA)" />
+        }
+
+        @if (puedeCambiar(s, estados.SUSPENDIDA)) {
+          <p-button
+            type="button"
+            label="Suspender"
+            severity="warn"
+            [disabled]="guardando()"
+            (onClick)="cambiarEstado(s, estados.SUSPENDIDA)" />
+        }
+
+        @if (puedeCambiar(s, estados.CANCELADA)) {
+          <p-button
+            type="button"
+            label="Cancelar suscripción"
             severity="danger"
             [disabled]="guardando()"
-            (onClick)="desactivar(s)" />
+            (onClick)="cambiarEstado(s, estados.CANCELADA)" />
         }
       </article>
     } @empty {

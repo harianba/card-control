@@ -8,7 +8,14 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
-import type { FrecuenciaMensual, Movimiento, Suscripcion, TarjetaCredito } from '../../../core/models';
+import {
+  ESTADO_SUSCRIPCION,
+  EstadoSuscripcion,
+  FrecuenciaMensual,
+  Movimiento,
+  Suscripcion,
+  TarjetaCredito,
+} from '../../../core/models';
 import { FRECUENCIA_MENSUAL } from '../../../core/models';
 import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
@@ -28,6 +35,7 @@ import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
 import { CobroProyectado } from '../domain/proyeccion-suscripciones';
 import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
+import { obtenerEstadoSuscripcion, puedeTransicionar } from '../domain/estado-suscripcion';
 
 @Component({
   selector: 'app-suscripciones-page',
@@ -71,6 +79,8 @@ export class SuscripcionesPage {
     { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
     { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
   ];
+
+  protected readonly estados = ESTADO_SUSCRIPCION;
 
   protected readonly form = this.fb.group({
     tarjetaId: this.fb.nonNullable.control('', Validators.required),
@@ -319,5 +329,41 @@ export class SuscripcionesPage {
     if (!cobro || this.procesandoCobroId()) return;
 
     void this.registrarNuevoCobro(cobro);
+  }
+
+  protected estado(s: Suscripcion): EstadoSuscripcion {
+    return obtenerEstadoSuscripcion(s);
+  }
+
+  protected puedeCambiar(s: Suscripcion, nuevoEstado: EstadoSuscripcion): boolean {
+    return puedeTransicionar(this.estado(s), nuevoEstado);
+  }
+
+  protected async cambiarEstado(s: Suscripcion, nuevoEstado: EstadoSuscripcion): Promise<void> {
+    if (this.guardando()) return;
+
+    this.guardando.set(true);
+
+    try {
+      await this.repo.cambiarEstado(s.id, nuevoEstado);
+
+      await this.cargar();
+
+      this.messages.add({
+        severity: 'success',
+        summary: 'Estado actualizado',
+        detail: `${s.nombre}: ${nuevoEstado}`,
+        life: 4000,
+      });
+    } catch (e) {
+      this.messages.add({
+        severity: 'error',
+        summary: 'No se pudo cambiar el estado',
+        detail: e instanceof Error ? e.message : String(e),
+        life: 6000,
+      });
+    } finally {
+      this.guardando.set(false);
+    }
   }
 }
