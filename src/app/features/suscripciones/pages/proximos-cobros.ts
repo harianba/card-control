@@ -1,68 +1,97 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+
 import type { Suscripcion, TarjetaCredito } from '../../../core/models';
-import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
-import { CobroProyectado, proyectarSuscripcion } from '../domain/proyeccion-suscripciones';
+import { resumirProyecciones, type HorizonteProyeccion } from '../domain/resumen-proyecciones';
 
 @Component({
   selector: 'app-proximos-cobros',
   standalone: true,
-  imports: [FormsModule, SelectModule, ButtonModule],
+  imports: [FormsModule, SelectModule, TableModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './proximos-cobros.html',
+  template: `
+    <section aria-label="Proyección de próximos cobros">
+      <h2>Proyección de próximos cobros</h2>
+
+      <p>Estimación informativa. Los importes proyectados no modifican los saldos reales.</p>
+
+      <label for="horizonte-cobros">Horizonte de proyección</label>
+
+      <p-select
+        inputId="horizonte-cobros"
+        [options]="opciones"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="horizonte()"
+        (ngModelChange)="horizonte.set($event)" />
+
+      <p-table [value]="resumen()" sortField="proximoCobro" [sortOrder]="1" [tableStyle]="{ 'min-width': '45rem' }">
+        <ng-template #header>
+          <tr>
+            <th>Suscripción</th>
+            <th>Tarjeta</th>
+            <th>Frecuencia</th>
+            <th>Próximo cobro</th>
+            <th>Cobros previstos</th>
+            <th>Total proyectado</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-r>
+          <tr>
+            <td>{{ r.nombre }}</td>
+            <td>{{ nombreTarjeta(r.tarjetaId) }}</td>
+            <td>{{ r.frecuencia }}</td>
+            <td>{{ r.proximoCobro }}</td>
+            <td>{{ r.cantidadCobros }}</td>
+            <td>{{ dinero(r.totalCentavos) }}</td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="6">No hay suscripciones activas.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <p>
+        <strong>Total proyectado: {{ dinero(total()) }}</strong>
+      </p>
+    </section>
+  `,
 })
 export class ProximosCobros {
   readonly suscripciones = input.required<Suscripcion[]>();
   readonly tarjetas = input.required<TarjetaCredito[]>();
-  protected readonly cantidad = signal(3);
+
+  protected readonly horizonte = signal<HorizonteProyeccion>(2);
+
   protected readonly opciones = [
-    { label: '3 cobros', value: 3 },
-    { label: '6 cobros', value: 6 },
-    { label: '12 cobros', value: 12 },
+    { label: '2 meses', value: 2 },
+    { label: '6 meses', value: 6 },
+    { label: '12 meses', value: 12 },
   ];
 
-  protected readonly cobros = computed(() => {
-    const nombres = new Map(this.tarjetas().map(t => [t.id, t.nombre]));
-    return this.suscripciones()
-      .flatMap(s =>
-        proyectarSuscripcion(s, this.cantidad()).map(c => ({
-          ...c,
-          nombre: s.nombre,
-          tarjeta: nombres.get(s.tarjetaId) ?? s.tarjetaId,
-        })),
-      )
-      .sort((a, b) => a.fecha.localeCompare(b.fecha));
-  });
+  private readonly nombresTarjetas = computed(() => new Map(this.tarjetas().map(t => [t.id, t.nombre])));
 
-  protected readonly total = computed(() => this.cobros().reduce((n, c) => n + c.montoCentavos, 0));
-  readonly confirmaciones = input<ConfirmacionCobro[]>([]);
-  readonly procesandoId = input<string | null>(null);
-  readonly confirmar = output<CobroProyectado>();
-  protected readonly totalPendiente = computed(() =>
-    this.cobros()
-      .filter(c => !this.estaConfirmado(c))
-      .reduce((total, c) => total + c.montoCentavos, 0),
+  protected readonly resumen = computed(() =>
+    resumirProyecciones(this.suscripciones(), new Date().toLocaleDateString('en-CA'), this.horizonte()),
   );
 
-  protected dinero(n: number): string {
-    return (n / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  protected readonly total = computed(() => this.resumen().reduce((s, r) => s + r.totalCentavos, 0));
+
+  protected nombreTarjeta(id: string): string {
+    return this.nombresTarjetas().get(id) ?? id;
   }
 
-  protected readonly confirmadas = computed(() => new Set(this.confirmaciones().map(c => c.ocurrenciaId)));
-
-  protected estaConfirmado(cobro: CobroProyectado): boolean {
-    return this.confirmadas().has(idOcurrencia(cobro.suscripcionId, cobro.fecha));
-  }
-
-  protected estaProcesando(cobro: CobroProyectado): boolean {
-    return this.procesandoId() === idOcurrencia(cobro.suscripcionId, cobro.fecha);
-  }
-
-  protected solicitarConfirmacion(cobro: CobroProyectado): void {
-    if (this.estaConfirmado(cobro) || this.procesandoId()) return;
-
-    this.confirmar.emit(cobro);
+  protected dinero(centavos: number): string {
+    return (centavos / 100).toLocaleString('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+    });
   }
 }

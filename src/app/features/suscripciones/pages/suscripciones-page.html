@@ -19,18 +19,13 @@
       (errorFormulario)="mostrarErrorFormulario($event)" />
     <h2>Registradas</h2>
     <app-suscripciones-tabla
-        [suscripciones]="suscripciones()"
-        [tarjetas]="tarjetas()"
-        [guardando]="guardando()"
-        (editar)="editar($event)"
-        (cambiarEstado)="solicitarCambioEstado($event)" />
+      [suscripciones]="suscripciones()"
+      [tarjetas]="tarjetas()"
+      [guardando]="guardando()"
+      (editar)="editar($event)"
+      (cambiarEstado)="solicitarCambioEstado($event)" />
   </section>
-  <app-proximos-cobros
-    [suscripciones]="suscripciones()"
-    [tarjetas]="tarjetas()"
-    [confirmaciones]="confirmaciones()"
-    [procesandoId]="procesandoCobroId()"
-    (confirmar)="confirmarCobro($event)" />
+  <app-proximos-cobros [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
 
   <p-dialog
     header="Posible compra duplicada"
