@@ -59,4 +59,14 @@ describe('Estado de suscripción', () => {
   it('impide reactivar una suscripción cancelada', () => {
     expect(puedeTransicionar(ESTADO_SUSCRIPCION.CANCELADA, ESTADO_SUSCRIPCION.ACTIVA)).toBe(false);
   });
+
+  it('excluye suscripciones pendientes de las proyecciones', () => {
+    const pendiente = {
+      ...suscripcion,
+      estado: ESTADO_SUSCRIPCION.PENDIENTE,
+      activa: false,
+    };
+
+    expect(permiteProyeccion(pendiente)).toBe(false);
+  });
 });

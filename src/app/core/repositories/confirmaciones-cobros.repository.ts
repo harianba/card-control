@@ -4,6 +4,7 @@ import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-c
 import { validarOcurrencia } from '../../features/suscripciones/domain/validar-ocurrencia';
 import { TARJETAS_DATABASE } from '../database.token';
 import type { Movimiento } from '../models';
+import { permiteProyeccion } from '../../features/suscripciones/domain/estado-suscripcion';
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmacionesCobrosRepository {
@@ -38,7 +39,7 @@ export class ConfirmacionesCobrosRepository {
       async () => {
         const suscripcion = await database.suscripciones.get(suscripcionId);
 
-        if (!suscripcion || !suscripcion.activa) {
+        if (!suscripcion || !permiteProyeccion(suscripcion)) {
           throw new Error('La suscripcion no existe o esta inactiva.');
         }
 

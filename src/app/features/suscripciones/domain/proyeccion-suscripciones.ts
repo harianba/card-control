@@ -1,5 +1,6 @@
 import { FRECUENCIA_MENSUAL } from '../../../core/models';
 import type { Suscripcion } from '../../../core/models';
+import { permiteProyeccion } from './estado-suscripcion';
 
 /** Proyecciones informativas. Nunca crean movimientos ni alteran IndexedDB. */
 export interface CobroProyectado {
@@ -33,7 +34,8 @@ export function proyectarSuscripcion(s: Suscripcion, cantidad: number): CobroPro
   if (s.frecuencia !== FRECUENCIA_MENSUAL.MENSUAL && s.frecuencia !== FRECUENCIA_MENSUAL.ANUAL) {
     throw new Error('Frecuencia invalida');
   }
-  if (!s.activa) return [];
+  if (!permiteProyeccion(s)) return [];
+
   const diaAncla = Number(s.proximoCobro.slice(-2));
   const cobros: CobroProyectado[] = [];
   let fecha = s.proximoCobro;
