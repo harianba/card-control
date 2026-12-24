@@ -54,6 +54,7 @@ export interface Suscripcion {
   frecuencia: FrecuenciaMensual;
   proximoCobro: Fecha;
   activa: boolean;
+  estado?: EstadoSuscripcion;
 }
 
 export interface PagoTarjeta {
@@ -66,9 +67,18 @@ export interface PagoTarjeta {
 export const FRECUENCIA_MENSUAL = {
   MENSUAL: 'MENSUAL',
   ANUAL: 'ANUAL',
-};
+} as const;
 
 export type FrecuenciaMensual = (typeof FRECUENCIA_MENSUAL)[keyof typeof FRECUENCIA_MENSUAL];
+
+export const ESTADO_SUSCRIPCION = {
+  PENDIENTE: 'PENDIENTE',
+  ACTIVA: 'ACTIVA',
+  SUSPENDIDA: 'SUSPENDIDA',
+  CANCELADA: 'CANCELADA',
+} as const;
+
+export type EstadoSuscripcion = (typeof ESTADO_SUSCRIPCION)[keyof typeof ESTADO_SUSCRIPCION];
 
 export type EstadoPago = 'SIN_CARGOS' | 'PENDIENTE' | 'PARCIAL' | 'LIQUIDADO' | 'VENCIDO';
 
