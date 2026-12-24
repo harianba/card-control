@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -11,24 +11,13 @@ import { ToastModule } from 'primeng/toast';
 import {
   ESTADO_SUSCRIPCION,
   EstadoSuscripcion,
-  FrecuenciaMensual,
+  FRECUENCIA_MENSUAL,
   Movimiento,
   Suscripcion,
   TarjetaCredito,
 } from '../../../core/models';
-import { FRECUENCIA_MENSUAL } from '../../../core/models';
 import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
-
-function fechaLocalAISO(fecha: Date): string {
-  return `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
-}
-
-function fechaISOALocal(valor: string): Date {
-  const [anio, mes, dia] = valor.split('-').map(Number);
-  return new Date(anio, mes - 1, dia);
-}
-
 import { DialogModule } from 'primeng/dialog';
 import { ConfirmacionesCobrosRepository } from '../../../core/repositories/confirmaciones-cobros.repository';
 import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
@@ -36,6 +25,7 @@ import { CobroProyectado } from '../domain/proyeccion-suscripciones';
 import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
 import { obtenerEstadoSuscripcion, puedeTransicionar } from '../domain/estado-suscripcion';
+import { SuscripcionForm, SuscripcionFormulario } from '../components/suscripcion-form';
 
 @Component({
   selector: 'app-suscripciones-page',
@@ -51,13 +41,13 @@ import { obtenerEstadoSuscripcion, puedeTransicionar } from '../domain/estado-su
     ToastModule,
     ProximosCobros,
     DialogModule,
+    SuscripcionForm,
   ],
   providers: [MessageService],
   templateUrl: './suscripciones-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuscripcionesPage {
-  private readonly fb = inject(FormBuilder);
   private readonly tarjetasRepo = inject(TarjetasRepository);
   private readonly repo = inject(SuscripcionesRepository);
   private readonly messages = inject(MessageService);
@@ -75,20 +65,16 @@ export class SuscripcionesPage {
   protected readonly dialogoConciliacion = signal(false);
   protected readonly cobroPendiente = signal<CobroProyectado | null>(null);
   protected readonly coincidencias = signal<Movimiento[]>([]);
+  protected readonly suscripcionEditando = computed(
+    () => this.suscripciones().find(s => s.id === this.editandoId()) ?? null,
+  );
+
   protected readonly frecuencias = [
     { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
     { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
   ];
 
   protected readonly estados = ESTADO_SUSCRIPCION;
-
-  protected readonly form = this.fb.group({
-    tarjetaId: this.fb.nonNullable.control('', Validators.required),
-    nombre: this.fb.nonNullable.control('', [Validators.required, Validators.maxLength(120)]),
-    monto: this.fb.control<number | null>(null, [Validators.required, Validators.min(0.01)]),
-    frecuencia: this.fb.nonNullable.control<FrecuenciaMensual>(FRECUENCIA_MENSUAL.MENSUAL),
-    proximoCobro: this.fb.control<Date | null>(null, Validators.required),
-  });
 
   constructor() {
     void this.cargar();
@@ -114,64 +100,52 @@ export class SuscripcionesPage {
 
   protected editar(s: Suscripcion): void {
     this.editandoId.set(s.id);
-    this.form.setValue({
-      tarjetaId: s.tarjetaId,
-      nombre: s.nombre,
-      monto: s.montoCentavos / 100,
-      frecuencia: s.frecuencia,
-      proximoCobro: fechaISOALocal(s.proximoCobro),
-    });
-    this.form.controls.tarjetaId.disable();
   }
 
   protected cancelar(): void {
     this.editandoId.set(null);
-    this.form.controls.tarjetaId.enable();
-    this.form.reset({
-      tarjetaId: '',
-      nombre: '',
-      monto: null,
-      frecuencia: FRECUENCIA_MENSUAL.MENSUAL,
-      proximoCobro: null,
-    });
   }
 
-  protected async guardar(): Promise<void> {
-    this.form.markAllAsTouched();
-    if (this.form.invalid || this.guardando()) return;
-    const v = this.form.getRawValue();
-    if (
-      v.monto === null ||
-      !Number.isFinite(v.monto) ||
-      !(v.proximoCobro instanceof Date) ||
-      !Number.isFinite(v.proximoCobro.getTime())
-    )
-      return;
-    const montoCentavos = Math.round(v.monto * 100);
-    if (Math.abs(v.monto * 100 - montoCentavos) > 0.000001) {
-      this.messages.add({ severity: 'error', summary: 'Importe invalido', detail: 'Solo se permiten dos decimales.' });
-      return;
-    }
+  protected async guardar(datos: SuscripcionFormulario): Promise<void> {
+    if (this.guardando()) return;
+
     const id = this.editandoId();
+
     const anterior = id ? this.suscripciones().find(s => s.id === id) : undefined;
-    const s: Suscripcion = {
+
+    const estado = anterior ? obtenerEstadoSuscripcion(anterior) : ESTADO_SUSCRIPCION.PENDIENTE;
+
+    const suscripcion: Suscripcion = {
+      ...datos,
       id: id ?? crypto.randomUUID(),
-      tarjetaId: v.tarjetaId,
-      nombre: v.nombre.trim(),
-      montoCentavos,
-      frecuencia: v.frecuencia,
-      proximoCobro: fechaLocalAISO(v.proximoCobro),
-      activa: anterior?.activa ?? true,
+      estado,
+      activa: estado === ESTADO_SUSCRIPCION.ACTIVA,
     };
+
     this.guardando.set(true);
+
     try {
-      if (id) await this.repo.actualizarSuscripcion(s);
-      else await this.repo.guardarSuscripcion(s);
+      if (id) {
+        await this.repo.actualizarSuscripcion(suscripcion);
+      } else {
+        await this.repo.guardarSuscripcion(suscripcion);
+      }
+
       this.cancelar();
       await this.cargar();
-      this.messages.add({ severity: 'success', summary: 'Suscripcion guardada' });
+
+      this.messages.add({
+        severity: 'success',
+        summary: id ? 'Suscripción actualizada' : 'Suscripción registrada',
+        life: 4000,
+      });
     } catch (e) {
-      this.messages.add({ severity: 'error', summary: 'No se pudo guardar', detail: String(e) });
+      this.messages.add({
+        severity: 'error',
+        summary: 'No se pudo guardar',
+        detail: e instanceof Error ? e.message : String(e),
+        life: 6000,
+      });
     } finally {
       this.guardando.set(false);
     }
@@ -365,5 +339,14 @@ export class SuscripcionesPage {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  protected mostrarErrorFormulario(mensaje: string): void {
+    this.messages.add({
+      severity: 'error',
+      summary: 'Formulario inválido',
+      detail: mensaje,
+      life: 5000,
+    });
   }
 }

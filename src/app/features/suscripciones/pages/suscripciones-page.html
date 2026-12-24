@@ -10,61 +10,13 @@
     @if (cargando()) {
       <p>Cargando...</p>
     }
-    <form [formGroup]="form" (ngSubmit)="guardar()" class="cc-admin-form">
-      <div class="cc-admin-fields">
-        <label for="sub-tarjeta"
-          >Tarjeta
-          <p-select
-            inputId="sub-tarjeta"
-            formControlName="tarjetaId"
-            [options]="tarjetas()"
-            optionLabel="nombre"
-            optionValue="id"
-            placeholder="Selecciona una tarjeta" />
-        </label>
-        <label for="sub-nombre"
-          >Nombre
-          <input pInputText id="sub-nombre" formControlName="nombre" />
-        </label>
-        <label for="sub-monto"
-          >Importe (MXN)
-          <p-input-number
-            inputId="sub-monto"
-            formControlName="monto"
-            mode="currency"
-            currency="MXN"
-            locale="es-MX"
-            [min]="0.01" />
-        </label>
-        <label for="sub-frecuencia"
-          >Frecuencia
-          <p-select
-            inputId="sub-frecuencia"
-            formControlName="frecuencia"
-            [options]="frecuencias"
-            optionLabel="label"
-            optionValue="value" />
-        </label>
-        <label for="sub-fecha"
-          >Próximo cobro
-          <p-date-picker
-            inputId="sub-fecha"
-            formControlName="proximoCobro"
-            dateFormat="dd/mm/yy"
-            [showIcon]="true"
-            [showButtonBar]="true"
-            [readonlyInput]="true" />
-        </label>
-      </div>
-      <p-button
-        type="submit"
-        [label]="editandoId() ? 'Actualizar' : 'Guardar suscripción'"
-        [disabled]="form.invalid || guardando()"
-        [loading]="guardando()" />
-      @if (editandoId()) {
-        <p-button type="button" label="Cancelar edición" severity="secondary" (onClick)="cancelar()" />
-      }
-    </form>
+    <app-suscripcion-form
+      [tarjetas]="tarjetas()"
+      [suscripcion]="suscripcionEditando()"
+      [guardando]="guardando()"
+      (guardarDatos)="guardar($event)"
+      (cancelarEdicion)="cancelar()"
+      (errorFormulario)="mostrarErrorFormulario($event)" />
     <h2>Registradas</h2>
     @for (s of suscripciones(); track s.id) {
       <article>
