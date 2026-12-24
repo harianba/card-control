@@ -24,8 +24,9 @@ import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
 import { CobroProyectado } from '../domain/proyeccion-suscripciones';
 import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
-import { obtenerEstadoSuscripcion, puedeTransicionar } from '../domain/estado-suscripcion';
+import { obtenerEstadoSuscripcion } from '../domain/estado-suscripcion';
 import { SuscripcionForm, SuscripcionFormulario } from '../components/suscripcion-form';
+import { CambioEstadoSolicitado, SuscripcionesTabla } from '../components/suscripciones-tabla';
 
 @Component({
   selector: 'app-suscripciones-page',
@@ -42,6 +43,7 @@ import { SuscripcionForm, SuscripcionFormulario } from '../components/suscripcio
     ProximosCobros,
     DialogModule,
     SuscripcionForm,
+    SuscripcionesTabla,
   ],
   providers: [MessageService],
   templateUrl: './suscripciones-page.html',
@@ -305,14 +307,6 @@ export class SuscripcionesPage {
     void this.registrarNuevoCobro(cobro);
   }
 
-  protected estado(s: Suscripcion): EstadoSuscripcion {
-    return obtenerEstadoSuscripcion(s);
-  }
-
-  protected puedeCambiar(s: Suscripcion, nuevoEstado: EstadoSuscripcion): boolean {
-    return puedeTransicionar(this.estado(s), nuevoEstado);
-  }
-
   protected async cambiarEstado(s: Suscripcion, nuevoEstado: EstadoSuscripcion): Promise<void> {
     if (this.guardando()) return;
 
@@ -348,5 +342,9 @@ export class SuscripcionesPage {
       detail: mensaje,
       life: 5000,
     });
+  }
+
+  protected solicitarCambioEstado(evento: CambioEstadoSolicitado): void {
+    void this.cambiarEstado(evento.suscripcion, evento.nuevoEstado);
   }
 }

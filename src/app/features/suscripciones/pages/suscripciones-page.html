@@ -18,48 +18,12 @@
       (cancelarEdicion)="cancelar()"
       (errorFormulario)="mostrarErrorFormulario($event)" />
     <h2>Registradas</h2>
-    @for (s of suscripciones(); track s.id) {
-      <article>
-        <strong>{{ s.nombre }}</strong> · {{ moneda(s.montoCentavos) }} · {{ s.frecuencia }} · Próximo cobro:
-        {{ s.proximoCobro }} ·
-        {{ estado(s) }}
-        <p-button
-          type="button"
-          label="Editar"
-          severity="secondary"
-          [disabled]="guardando() || estado(s) === estados.CANCELADA"
-          (onClick)="editar(s)" />
-
-        @if (puedeCambiar(s, estados.ACTIVA)) {
-          <p-button
-            type="button"
-            [label]="estado(s) === estados.PENDIENTE ? 'Activar' : 'Reactivar'"
-            severity="success"
-            [disabled]="guardando()"
-            (onClick)="cambiarEstado(s, estados.ACTIVA)" />
-        }
-
-        @if (puedeCambiar(s, estados.SUSPENDIDA)) {
-          <p-button
-            type="button"
-            label="Suspender"
-            severity="warn"
-            [disabled]="guardando()"
-            (onClick)="cambiarEstado(s, estados.SUSPENDIDA)" />
-        }
-
-        @if (puedeCambiar(s, estados.CANCELADA)) {
-          <p-button
-            type="button"
-            label="Cancelar suscripción"
-            severity="danger"
-            [disabled]="guardando()"
-            (onClick)="cambiarEstado(s, estados.CANCELADA)" />
-        }
-      </article>
-    } @empty {
-      <p>No hay suscripciones registradas.</p>
-    }
+    <app-suscripciones-tabla
+        [suscripciones]="suscripciones()"
+        [tarjetas]="tarjetas()"
+        [guardando]="guardando()"
+        (editar)="editar($event)"
+        (cambiarEstado)="solicitarCambioEstado($event)" />
   </section>
   <app-proximos-cobros
     [suscripciones]="suscripciones()"
