@@ -20,13 +20,18 @@ import { SuscripcionesRepository } from '../../../core/repositories/suscripcione
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
 import { DialogModule } from 'primeng/dialog';
 import { ConfirmacionesCobrosRepository } from '../../../core/repositories/confirmaciones-cobros.repository';
-import { ConfirmacionCobro, idOcurrencia } from '../domain/confirmacion-cobros';
+import { ConfirmacionCobro, ConfirmacionCobroPersistida, idOcurrencia } from '../domain/confirmacion-cobros';
 import { CobroProyectado } from '../domain/proyeccion-suscripciones';
 import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
 import { obtenerEstadoSuscripcion } from '../domain/estado-suscripcion';
 import { SuscripcionForm, SuscripcionFormulario } from '../components/suscripcion-form';
 import { CambioEstadoSolicitado, SuscripcionesTabla } from '../components/suscripciones-tabla';
+import { ProgramacionSuscripcion } from '../domain/programacion-suscripcion';
+import { VigenciaEstadoSuscripcion } from '../domain/vigencia-estado-suscripcion';
+import { obtenerOcurrenciasPendientes } from '../domain/ocurrencias-pendientes';
+import { db } from '../../../core/database';
+import { CobrosPorConfirmar } from '../components/cobros-por-confirmar';
 
 @Component({
   selector: 'app-suscripciones-page',
@@ -44,6 +49,7 @@ import { CambioEstadoSolicitado, SuscripcionesTabla } from '../components/suscri
     DialogModule,
     SuscripcionForm,
     SuscripcionesTabla,
+    CobrosPorConfirmar,
   ],
   providers: [MessageService],
   templateUrl: './suscripciones-page.html',
@@ -71,6 +77,21 @@ export class SuscripcionesPage {
     () => this.suscripciones().find(s => s.id === this.editandoId()) ?? null,
   );
 
+  protected readonly programaciones = signal<ProgramacionSuscripcion[]>([]);
+
+  protected readonly vigenciasEstado = signal<VigenciaEstadoSuscripcion[]>([]);
+
+  protected readonly cobrosPendientes = computed(() =>
+    obtenerOcurrenciasPendientes(
+      this.programaciones(),
+      this.vigenciasEstado(),
+      this.confirmacionesPersistidas(),
+      new Date().toLocaleDateString('en-CA'),
+    ),
+  );
+
+  protected readonly confirmacionesPersistidas = signal<ConfirmacionCobroPersistida[]>([]);
+
   protected readonly frecuencias = [
     { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
     { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
@@ -89,6 +110,9 @@ export class SuscripcionesPage {
         this.tarjetasRepo.cargarTodo(),
         this.repo.obtenerSuscripciones(),
       ]);
+      this.programaciones.set(await db.programacionesSuscripcion.toArray());
+      this.vigenciasEstado.set(await db.vigenciasEstadoSuscripcion.toArray());
+      this.confirmacionesPersistidas.set(await db.confirmacionesCobro.toArray());
       this.tarjetas.set(datos.tarjetas);
       this.suscripciones.set(suscripciones);
       await this.cargarConfirmaciones(suscripciones);
