@@ -13,6 +13,7 @@ import {
   VencimientoPeriodo,
 } from './models';
 import { ProgramacionSuscripcion } from '../features/suscripciones/domain/programacion-suscripcion';
+import { VigenciaEstadoSuscripcion } from '../features/suscripciones/domain/vigencia-estado-suscripcion';
 export class TarjetasDatabase extends Dexie {
   confirmacionesCobro!: Table<ConfirmacionCobroPersistida, string>;
 
@@ -27,6 +28,7 @@ export class TarjetasDatabase extends Dexie {
   pagos!: Table<PagoTarjeta, string>;
   vencimientos!: Table<VencimientoPeriodo, string>;
   programacionesSuscripcion!: Table<ProgramacionSuscripcion, string>;
+  vigenciasEstadoSuscripcion!: Table<VigenciaEstadoSuscripcion, string>;
 
   constructor(nombre = 'controlTarjetas') {
     super(nombre);
@@ -75,6 +77,26 @@ export class TarjetasDatabase extends Dexie {
 
         if (programaciones.length > 0) {
           await tx.table<ProgramacionSuscripcion, string>('programacionesSuscripcion').bulkAdd(programaciones);
+        }
+      });
+    this.version(8)
+      .stores({
+        vigenciasEstadoSuscripcion: 'id, suscripcionId, fechaInicio, [suscripcionId+fechaInicio]',
+      })
+      .upgrade(async tx => {
+        const suscripciones = await tx.table<Suscripcion, string>('suscripciones').toArray();
+
+        const fechaMigracion = new Date().toLocaleDateString('en-CA');
+
+        const vigencias: VigenciaEstadoSuscripcion[] = suscripciones.map(s => ({
+          id: `${s.id}:estado-inicial`,
+          suscripcionId: s.id,
+          estado: s.estado ?? (s.activa ? 'ACTIVA' : 'SUSPENDIDA'),
+          fechaInicio: fechaMigracion,
+        }));
+
+        if (vigencias.length > 0) {
+          await tx.table<VigenciaEstadoSuscripcion, string>('vigenciasEstadoSuscripcion').bulkAdd(vigencias);
         }
       });
   }
