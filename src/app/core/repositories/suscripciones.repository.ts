@@ -8,6 +8,10 @@ import {
   validarProgramacion,
   validarProgramaciones,
 } from '../../features/suscripciones/domain/programacion-suscripcion';
+import {
+  validarVigenciasEstado,
+  VigenciaEstadoSuscripcion,
+} from '../../features/suscripciones/domain/vigencia-estado-suscripcion';
 
 export function validarSuscripcion(s: Suscripcion): void {
   if (
@@ -57,6 +61,12 @@ function cambioProgramacion(anterior: Suscripcion, nueva: Suscripcion): boolean 
     anterior.frecuencia !== nueva.frecuencia ||
     anterior.proximoCobro !== nueva.proximoCobro
   );
+}
+
+export function fechaLocalHoy(): string {
+  const hoy = new Date();
+
+  return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -155,7 +165,9 @@ export class SuscripcionesRepository {
   }
 
   async cambiarEstado(id: string, nuevoEstado: EstadoSuscripcion): Promise<void> {
-    await db.transaction('rw', db.suscripciones, async () => {
+    const fechaCambio = fechaLocalHoy();
+
+    await db.transaction('rw', db.suscripciones, db.vigenciasEstadoSuscripcion, async () => {
       const suscripcion = await db.suscripciones.get(id);
 
       if (!suscripcion) {
@@ -167,6 +179,52 @@ export class SuscripcionesRepository {
       if (!puedeTransicionar(estadoActual, nuevoEstado)) {
         throw new Error(`No se permite cambiar de ${estadoActual} a ${nuevoEstado}.`);
       }
+
+      const vigencias = await db.vigenciasEstadoSuscripcion.where('suscripcionId').equals(id).toArray();
+
+      const vigente = vigencias.find(v => v.fechaFin === undefined);
+
+      if (!vigente) {
+        throw new Error('No existe una vigencia de estado actual.');
+      }
+
+      const nuevas: VigenciaEstadoSuscripcion[] = vigencias.filter(v => v.id !== vigente.id);
+
+      if (vigente.fechaInicio === fechaCambio) {
+        // Múltiples cambios durante el mismo día:
+        // conservamos únicamente el último estado efectivo.
+        nuevas.push({
+          ...vigente,
+          estado: nuevoEstado,
+        });
+
+        await db.vigenciasEstadoSuscripcion.update(vigente.id, {
+          estado: nuevoEstado,
+        });
+      } else {
+        if (vigente.fechaInicio > fechaCambio) {
+          throw new Error('No se permite registrar un cambio anterior a la vigencia actual.');
+        }
+
+        const cerrada: VigenciaEstadoSuscripcion = {
+          ...vigente,
+          fechaFin: diaAnterior(fechaCambio),
+        };
+
+        const nueva: VigenciaEstadoSuscripcion = {
+          id: crypto.randomUUID(),
+          suscripcionId: id,
+          estado: nuevoEstado,
+          fechaInicio: fechaCambio,
+        };
+
+        nuevas.push(cerrada, nueva);
+
+        await db.vigenciasEstadoSuscripcion.put(cerrada);
+        await db.vigenciasEstadoSuscripcion.add(nueva);
+      }
+
+      validarVigenciasEstado(nuevas);
 
       await db.suscripciones.update(id, {
         estado: nuevoEstado,

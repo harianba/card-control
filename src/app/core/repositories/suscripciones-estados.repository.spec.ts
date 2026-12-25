@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { db } from '../database';
 import { ESTADO_SUSCRIPCION } from '../models';
 import type { Suscripcion } from '../models';
-import { SuscripcionesRepository } from './suscripciones.repository';
+import { fechaLocalHoy, SuscripcionesRepository } from './suscripciones.repository';
 
 const repository = new SuscripcionesRepository();
 
@@ -21,9 +21,19 @@ describe('Estados de suscripciones en Dexie', () => {
   beforeEach(async () => {
     await db.open();
 
-    await db.suscripciones.clear();
+    await db.transaction('rw', db.vigenciasEstadoSuscripcion, db.suscripciones, async () => {
+      await db.vigenciasEstadoSuscripcion.clear();
+      await db.suscripciones.clear();
+    });
 
     await db.suscripciones.add(suscripcion);
+
+    await db.vigenciasEstadoSuscripcion.add({
+      id: `${suscripcion.id}:estado-inicial`,
+      suscripcionId: suscripcion.id,
+      estado: ESTADO_SUSCRIPCION.PENDIENTE,
+      fechaInicio: '2026-12-01',
+    });
   });
 
   afterAll(() => {
@@ -83,5 +93,42 @@ describe('Estados de suscripciones en Dexie', () => {
     await expect(repository.cambiarEstado(suscripcion.id, ESTADO_SUSCRIPCION.ACTIVA)).rejects.toThrow();
 
     expect((await db.suscripciones.get(suscripcion.id))?.estado).toBe(ESTADO_SUSCRIPCION.CANCELADA);
+  });
+
+  it('conserva la vigencia anterior al activar', async () => {
+    await repository.cambiarEstado(suscripcion.id, ESTADO_SUSCRIPCION.ACTIVA);
+
+    const vigencias = await db.vigenciasEstadoSuscripcion
+      .where('suscripcionId')
+      .equals(suscripcion.id)
+      .sortBy('fechaInicio');
+
+    expect(vigencias).toHaveLength(2);
+
+    expect(vigencias[0].estado).toBe(ESTADO_SUSCRIPCION.PENDIENTE);
+    expect(vigencias[0].fechaFin).toBeDefined();
+
+    expect(vigencias[1].estado).toBe(ESTADO_SUSCRIPCION.ACTIVA);
+    expect(vigencias[1].fechaFin).toBeUndefined();
+  });
+
+  it('conserva un único estado efectivo por día', async () => {
+    await db.vigenciasEstadoSuscripcion.clear();
+
+    await db.vigenciasEstadoSuscripcion.add({
+      id: 'vigencia-hoy',
+      suscripcionId: suscripcion.id,
+      estado: ESTADO_SUSCRIPCION.PENDIENTE,
+      fechaInicio: fechaLocalHoy(),
+    });
+
+    await repository.cambiarEstado(suscripcion.id, ESTADO_SUSCRIPCION.ACTIVA);
+
+    await repository.cambiarEstado(suscripcion.id, ESTADO_SUSCRIPCION.SUSPENDIDA);
+
+    const vigencias = await db.vigenciasEstadoSuscripcion.where('suscripcionId').equals(suscripcion.id).toArray();
+
+    expect(vigencias).toHaveLength(1);
+    expect(vigencias[0].estado).toBe(ESTADO_SUSCRIPCION.SUSPENDIDA);
   });
 });
