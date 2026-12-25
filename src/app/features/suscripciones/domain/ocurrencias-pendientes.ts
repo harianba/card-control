@@ -5,6 +5,7 @@ import type { ConfirmacionCobroPersistida } from './confirmacion-cobros';
 import { idOcurrencia } from './confirmacion-cobros';
 import { proyectarSuscripcion } from './proyeccion-suscripciones';
 import { validarProgramaciones } from './programacion-suscripcion';
+import { estabaActivaEnFecha, validarVigenciasEstado, VigenciaEstadoSuscripcion } from './vigencia-estado-suscripcion';
 
 export interface CobroPendiente {
   ocurrenciaId: string;
@@ -23,6 +24,7 @@ function diferenciaMeses(inicio: Fecha, fin: Fecha): number {
 
 export function obtenerOcurrenciasPendientes(
   programaciones: readonly ProgramacionSuscripcion[],
+  vigencias: readonly VigenciaEstadoSuscripcion[],
   confirmaciones: readonly ConfirmacionCobroPersistida[],
   fechaReferencia: Fecha,
 ): CobroPendiente[] {
@@ -30,6 +32,8 @@ export function obtenerOcurrenciasPendientes(
   idOcurrencia('fecha-referencia', fechaReferencia);
 
   validarProgramaciones(programaciones);
+  validarVigenciasEstado(vigencias);
+
 
   const confirmadas = new Set(confirmaciones.map(c => c.id));
 
@@ -65,6 +69,9 @@ export function obtenerOcurrenciasPendientes(
 
     for (const ocurrencia of ocurrencias) {
       if (ocurrencia.fecha < programacion.fechaInicio || ocurrencia.fecha > fechaFin) {
+        continue;
+      }
+      if (!estabaActivaEnFecha(vigencias, programacion.suscripcionId, ocurrencia.fecha)) {
         continue;
       }
 
