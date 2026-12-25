@@ -3,6 +3,11 @@ import { db } from '../database';
 import { ESTADO_SUSCRIPCION, EstadoSuscripcion, Suscripcion } from '../models';
 import { FRECUENCIA_MENSUAL } from '../models';
 import { obtenerEstadoSuscripcion, puedeTransicionar } from '../../features/suscripciones/domain/estado-suscripcion';
+import {
+  ProgramacionSuscripcion,
+  validarProgramacion,
+  validarProgramaciones,
+} from '../../features/suscripciones/domain/programacion-suscripcion';
 
 export function validarSuscripcion(s: Suscripcion): void {
   if (
@@ -38,6 +43,22 @@ function normalizarSuscripcion(s: Suscripcion): Suscripcion {
   };
 }
 
+function diaAnterior(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+
+  const resultado = new Date(Date.UTC(anio, mes - 1, dia - 1));
+
+  return resultado.toISOString().slice(0, 10);
+}
+
+function cambioProgramacion(anterior: Suscripcion, nueva: Suscripcion): boolean {
+  return (
+    anterior.montoCentavos !== nueva.montoCentavos ||
+    anterior.frecuencia !== nueva.frecuencia ||
+    anterior.proximoCobro !== nueva.proximoCobro
+  );
+}
+
 @Injectable({ providedIn: 'root' })
 export class SuscripcionesRepository {
   async guardarSuscripcion(s: Suscripcion): Promise<void> {
@@ -65,11 +86,11 @@ export class SuscripcionesRepository {
 
     validarSuscripcion(normalizada);
 
-    await db.transaction('rw', db.tarjetas, db.suscripciones, async () => {
+    await db.transaction('rw', db.tarjetas, db.suscripciones, db.programacionesSuscripcion, async () => {
       const anterior = await db.suscripciones.get(normalizada.id);
 
       if (!anterior) {
-        throw new Error('La suscripcion no existe.');
+        throw new Error('La suscripción no existe.');
       }
 
       if (anterior.tarjetaId !== normalizada.tarjetaId) {
@@ -78,6 +99,47 @@ export class SuscripcionesRepository {
 
       if (!(await db.tarjetas.get(normalizada.tarjetaId))) {
         throw new Error('La tarjeta no existe.');
+      }
+
+      if (cambioProgramacion(anterior, normalizada)) {
+        const programaciones = await db.programacionesSuscripcion
+          .where('suscripcionId')
+          .equals(normalizada.id)
+          .toArray();
+
+        const vigente = programaciones.find(p => p.fechaFin === undefined);
+
+        if (!vigente) {
+          throw new Error('No existe una programación vigente.');
+        }
+
+        const nuevaFechaInicio = normalizada.proximoCobro;
+
+        if (nuevaFechaInicio <= vigente.fechaInicio) {
+          throw new Error('La nueva programación debe comenzar después de la anterior.');
+        }
+
+        const cerrada: ProgramacionSuscripcion = {
+          ...vigente,
+          fechaFin: diaAnterior(nuevaFechaInicio),
+        };
+
+        const nueva: ProgramacionSuscripcion = {
+          id: crypto.randomUUID(),
+          suscripcionId: normalizada.id,
+          fechaInicio: nuevaFechaInicio,
+          montoCentavos: normalizada.montoCentavos,
+          frecuencia: normalizada.frecuencia,
+          proximoCobro: normalizada.proximoCobro,
+        };
+
+        validarProgramacion(cerrada);
+        validarProgramacion(nueva);
+
+        validarProgramaciones([...programaciones.filter(p => p.id !== vigente.id), cerrada, nueva]);
+
+        await db.programacionesSuscripcion.put(cerrada);
+        await db.programacionesSuscripcion.add(nueva);
       }
 
       await db.suscripciones.put(normalizada);
