@@ -12,6 +12,7 @@ import {
   TarjetaCredito,
   VencimientoPeriodo,
 } from './models';
+import { ProgramacionSuscripcion } from '../features/suscripciones/domain/programacion-suscripcion';
 export class TarjetasDatabase extends Dexie {
   confirmacionesCobro!: Table<ConfirmacionCobroPersistida, string>;
 
@@ -25,6 +26,7 @@ export class TarjetasDatabase extends Dexie {
   suscripciones!: Table<Suscripcion, string>;
   pagos!: Table<PagoTarjeta, string>;
   vencimientos!: Table<VencimientoPeriodo, string>;
+  programacionesSuscripcion!: Table<ProgramacionSuscripcion, string>;
 
   constructor(nombre = 'controlTarjetas') {
     super(nombre);
@@ -54,6 +56,26 @@ export class TarjetasDatabase extends Dexie {
 
             suscripcion.estado = suscripcion.activa ? 'ACTIVA' : 'SUSPENDIDA';
           });
+      });
+    this.version(7)
+      .stores({
+        programacionesSuscripcion: 'id, suscripcionId, fechaInicio, [suscripcionId+fechaInicio]',
+      })
+      .upgrade(async tx => {
+        const suscripciones = await tx.table<Suscripcion, string>('suscripciones').toArray();
+
+        const programaciones = suscripciones.map(s => ({
+          id: `${s.id}:inicial`,
+          suscripcionId: s.id,
+          fechaInicio: s.proximoCobro,
+          montoCentavos: s.montoCentavos,
+          frecuencia: s.frecuencia,
+          proximoCobro: s.proximoCobro,
+        }));
+
+        if (programaciones.length > 0) {
+          await tx.table<ProgramacionSuscripcion, string>('programacionesSuscripcion').bulkAdd(programaciones);
+        }
       });
   }
 }
