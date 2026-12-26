@@ -76,13 +76,37 @@ export class SuscripcionesRepository {
 
     validarSuscripcion(normalizada);
 
-    await db.transaction('rw', db.tarjetas, db.suscripciones, async () => {
-      if (!(await db.tarjetas.get(normalizada.tarjetaId))) {
-        throw new Error('La tarjeta no existe.');
-      }
+    const fechaRegistro = fechaLocalHoy();
 
-      await db.suscripciones.add(normalizada);
-    });
+    await db.transaction(
+      'rw',
+      [db.tarjetas, db.suscripciones, db.programacionesSuscripcion, db.vigenciasEstadoSuscripcion],
+      async () => {
+        const tarjeta = await db.tarjetas.get(normalizada.tarjetaId);
+
+        if (!tarjeta) {
+          throw new Error('La tarjeta no existe.');
+        }
+
+        await db.suscripciones.add(normalizada);
+
+        await db.programacionesSuscripcion.add({
+          id: `${normalizada.id}:inicial`,
+          suscripcionId: normalizada.id,
+          fechaInicio: normalizada.proximoCobro,
+          montoCentavos: normalizada.montoCentavos,
+          frecuencia: normalizada.frecuencia,
+          proximoCobro: normalizada.proximoCobro,
+        });
+
+        await db.vigenciasEstadoSuscripcion.add({
+          id: `${normalizada.id}:estado-inicial`,
+          suscripcionId: normalizada.id,
+          estado: normalizada.estado ?? ESTADO_SUSCRIPCION.PENDIENTE,
+          fechaInicio: fechaRegistro,
+        });
+      },
+    );
   }
 
   obtenerSuscripciones(tarjetaId?: string): Promise<Suscripcion[]> {
@@ -231,5 +255,58 @@ export class SuscripcionesRepository {
         activa: nuevoEstado === ESTADO_SUSCRIPCION.ACTIVA,
       });
     });
+  }
+
+  async repararHistorialSuscripcion(id: string): Promise<{
+    programacionCreada: boolean;
+    vigenciaCreada: boolean;
+  }> {
+    return db.transaction(
+      'rw',
+      [db.suscripciones, db.programacionesSuscripcion, db.vigenciasEstadoSuscripcion],
+      async () => {
+        const suscripcion = await db.suscripciones.get(id);
+
+        if (!suscripcion) {
+          throw new Error('La suscripción no existe.');
+        }
+
+        const programaciones = await db.programacionesSuscripcion.where('suscripcionId').equals(id).toArray();
+
+        const vigencias = await db.vigenciasEstadoSuscripcion.where('suscripcionId').equals(id).toArray();
+
+        let programacionCreada = false;
+        let vigenciaCreada = false;
+
+        if (programaciones.length === 0) {
+          await db.programacionesSuscripcion.add({
+            id: `${id}:inicial`,
+            suscripcionId: id,
+            fechaInicio: suscripcion.proximoCobro,
+            montoCentavos: suscripcion.montoCentavos,
+            frecuencia: suscripcion.frecuencia,
+            proximoCobro: suscripcion.proximoCobro,
+          });
+
+          programacionCreada = true;
+        }
+
+        if (vigencias.length === 0) {
+          await db.vigenciasEstadoSuscripcion.add({
+            id: `${id}:estado-inicial`,
+            suscripcionId: id,
+            estado: obtenerEstadoSuscripcion(suscripcion),
+            fechaInicio: fechaLocalHoy(),
+          });
+
+          vigenciaCreada = true;
+        }
+
+        return {
+          programacionCreada,
+          vigenciaCreada,
+        };
+      },
+    );
   }
 }
