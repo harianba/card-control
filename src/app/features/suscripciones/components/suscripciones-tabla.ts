@@ -12,6 +12,7 @@ import {
 } from '../../../core/models';
 
 import { obtenerEstadoSuscripcion, puedeTransicionar } from '../domain/estado-suscripcion';
+import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
 
 export interface CambioEstadoSolicitado {
   suscripcion: Suscripcion;
@@ -21,7 +22,7 @@ export interface CambioEstadoSolicitado {
 @Component({
   selector: 'app-suscripciones-tabla',
   standalone: true,
-  imports: [TableModule, ButtonModule, TagModule],
+  imports: [TableModule, ButtonModule, TagModule, FechaPresentacionPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p-table
@@ -50,7 +51,7 @@ export interface CambioEstadoSolicitado {
           <td>{{ nombreTarjeta(s.tarjetaId) }}</td>
           <td>{{ moneda(s.montoCentavos) }}</td>
           <td>{{ s.frecuencia }}</td>
-          <td>{{ s.proximoCobro }}</td>
+          <td>{{ s.proximoCobro | fechaPresentacion: 'corta' }}</td>
           <td>
             <p-tag [value]="estado(s)" [severity]="severidad(s)" />
           </td>

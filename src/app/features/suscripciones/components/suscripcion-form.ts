@@ -81,7 +81,7 @@ function fechaISOALocal(valor: string): Date {
           <p-date-picker
             inputId="sub-fecha"
             formControlName="proximoCobro"
-            dateFormat="dd/mm/yy"
+            dateFormat="dd-M-yy"
             [showIcon]="true"
             [showButtonBar]="true"
             [readonlyInput]="true" />
