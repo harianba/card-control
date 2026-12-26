@@ -5,6 +5,7 @@ import { ESTADO_SUSCRIPCION } from '../models';
 import type { Suscripcion } from '../models';
 
 import { SuscripcionesRepository } from './suscripciones.repository';
+import { ProgramacionSuscripcion } from '../../features/suscripciones/domain/programacion-suscripcion';
 
 const repository = new SuscripcionesRepository();
 
@@ -28,6 +29,10 @@ const suscripcion: Suscripcion = {
   estado: ESTADO_SUSCRIPCION.PENDIENTE,
   activa: false,
 };
+
+async function obtenerProgramaciones(): Promise<ProgramacionSuscripcion[]> {
+  return db.programacionesSuscripcion.where('suscripcionId').equals(suscripcion.id).sortBy('fechaInicio');
+}
 
 describe('Reparación de historial de suscripciones', () => {
   beforeEach(async () => {
@@ -102,5 +107,54 @@ describe('Reparación de historial de suscripciones', () => {
 
     expect(actual?.estado).toBe(ESTADO_SUSCRIPCION.ACTIVA);
     expect(actual?.activa).toBe(true);
+  });
+
+  it('permite corregir el importe inicial sin historial financiero', async () => {
+    await repository.repararHistorialSuscripcion(suscripcion.id);
+    await repository.actualizarSuscripcion({
+      ...suscripcion,
+      montoCentavos: 21900,
+    });
+
+    const programaciones = await obtenerProgramaciones();
+
+    expect(programaciones).toHaveLength(1);
+    expect(programaciones[0].montoCentavos).toBe(21900);
+  });
+
+  it('permite corregir la fecha inicial sin historial financiero', async () => {
+    await repository.repararHistorialSuscripcion(suscripcion.id);
+    await repository.actualizarSuscripcion({
+      ...suscripcion,
+      proximoCobro: '2027-01-15',
+    });
+
+    const programaciones = await obtenerProgramaciones();
+
+    expect(programaciones).toHaveLength(1);
+    expect(programaciones[0].fechaInicio).toBe('2027-01-15');
+    expect(programaciones[0].proximoCobro).toBe('2027-01-15');
+  });
+
+  it('no sobrescribe una programación inicial con cobros confirmados', async () => {
+    await db.confirmacionesCobro.add({
+      id: JSON.stringify([suscripcion.id, '2027-01-10']),
+      suscripcionId: suscripcion.id,
+      fechaProgramada: '2027-01-10',
+      movimientoId: 'movimiento-confirmado',
+    });
+    await repository.repararHistorialSuscripcion(suscripcion.id);
+
+    await expect(
+      repository.actualizarSuscripcion({
+        ...suscripcion,
+        montoCentavos: 21900,
+      }),
+    ).rejects.toThrow();
+
+    const programaciones = await obtenerProgramaciones();
+
+    expect(programaciones).toHaveLength(1);
+    expect(programaciones[0].montoCentavos).toBe(19900);
   });
 });

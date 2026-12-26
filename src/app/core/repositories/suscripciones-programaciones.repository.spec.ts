@@ -44,15 +44,32 @@ async function obtenerProgramaciones(): Promise<ProgramacionSuscripcion[]> {
   return db.programacionesSuscripcion.where('suscripcionId').equals(suscripcion.id).sortBy('fechaInicio');
 }
 
+async function prepararHistorialFinanciero(): Promise<void> {
+  await db.confirmacionesCobro.add({
+    id: JSON.stringify([suscripcion.id, suscripcion.proximoCobro]),
+    suscripcionId: suscripcion.id,
+    fechaProgramada: suscripcion.proximoCobro,
+    movimientoId: 'movimiento-historico',
+  });
+}
+
 describe('Versionado de programaciones de suscripciones', () => {
   beforeEach(async () => {
     await db.open();
 
-    await db.transaction('rw', db.tarjetas, db.suscripciones, db.programacionesSuscripcion, async () => {
-      await db.programacionesSuscripcion.clear();
-      await db.suscripciones.clear();
-      await db.tarjetas.clear();
-    });
+    await db.transaction(
+      'rw',
+      db.tarjetas,
+      db.suscripciones,
+      db.programacionesSuscripcion,
+      db.confirmacionesCobro,
+      async () => {
+        await db.programacionesSuscripcion.clear();
+        await db.suscripciones.clear();
+        await db.tarjetas.clear();
+        await db.confirmacionesCobro.clear();
+      },
+    );
 
     await db.tarjetas.add(tarjeta);
     await db.suscripciones.add(suscripcion);
@@ -81,6 +98,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('crea una nueva programación cuando cambia el importe', async () => {
+    await prepararHistorialFinanciero();
     await repository.actualizarSuscripcion({
       ...suscripcion,
       montoCentavos: 21900,
@@ -103,6 +121,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('crea una nueva programación cuando cambia la frecuencia', async () => {
+    await prepararHistorialFinanciero();
     await repository.actualizarSuscripcion({
       ...suscripcion,
       frecuencia: 'ANUAL',
@@ -118,6 +137,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('crea una nueva programación cuando cambia el próximo cobro', async () => {
+    await prepararHistorialFinanciero();
     await repository.actualizarSuscripcion({
       ...suscripcion,
       proximoCobro: '2027-02-15',
@@ -133,6 +153,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('conserva el importe histórico después de varias modificaciones', async () => {
+    await prepararHistorialFinanciero();
     await repository.actualizarSuscripcion({
       ...suscripcion,
       montoCentavos: 21900,
@@ -161,6 +182,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('mantiene las programaciones sin superposiciones', async () => {
+    await prepararHistorialFinanciero();
     await repository.actualizarSuscripcion({
       ...suscripcion,
       proximoCobro: '2027-02-10',
@@ -177,6 +199,7 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('rechaza una fecha que retrocede la vigencia', async () => {
+    await prepararHistorialFinanciero();
     await expect(
       repository.actualizarSuscripcion({
         ...suscripcion,
@@ -191,13 +214,17 @@ describe('Versionado de programaciones de suscripciones', () => {
   });
 
   it('revierte todos los cambios cuando falla la actualización', async () => {
+    // La programación tiene historial financiero,
+    // por lo que no puede corregirse directamente.
+    await prepararHistorialFinanciero();
+
     await expect(
       repository.actualizarSuscripcion({
         ...suscripcion,
         montoCentavos: 21900,
         proximoCobro: '2026-12-10',
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow('La nueva programación debe comenzar después de la anterior.');
 
     const programaciones = await obtenerProgramaciones();
 
@@ -208,5 +235,8 @@ describe('Versionado de programaciones de suscripciones', () => {
 
     expect(actual?.montoCentavos).toBe(19900);
     expect(actual?.proximoCobro).toBe('2027-01-10');
+
+    // La confirmación histórica tampoco debe modificarse.
+    expect(await db.confirmacionesCobro.count()).toBe(1);
   });
 });
