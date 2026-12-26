@@ -9,6 +9,7 @@ import { TarjetasRepository } from '../../../core/repositories/tarjetas.reposito
 
 import { ConfirmarCobroService } from './confirmar-cobro.service';
 import type { CobroProyectado } from '../domain/proyeccion-suscripciones';
+import { idOcurrencia } from '../domain/confirmacion-cobros';
 
 describe('ConfirmarCobroService', () => {
   let service: ConfirmarCobroService;
@@ -217,5 +218,38 @@ describe('ConfirmarCobroService', () => {
 
     expect(await db.movimientos.count()).toBe(1);
     expect(await db.confirmacionesCobro.count()).toBe(1);
+  });
+
+  it('confirma un cobro histórico conservando su importe original', async () => {
+    await db.suscripciones.update(suscripcion.id, {
+      montoCentavos: 21900,
+      proximoCobro: '2027-02-10',
+    });
+
+    await db.programacionesSuscripcion.update(`${suscripcion.id}:inicial`, {
+      fechaFin: '2027-02-09',
+    });
+
+    await db.programacionesSuscripcion.add({
+      id: `${suscripcion.id}:segunda`,
+      suscripcionId: suscripcion.id,
+      fechaInicio: '2027-02-10',
+      montoCentavos: 21900,
+      frecuencia: 'MENSUAL',
+      proximoCobro: '2027-02-10',
+    });
+
+    const resultado = await service.confirmarHistorico({
+      ocurrenciaId: idOcurrencia(suscripcion.id, '2027-01-10'),
+      suscripcionId: suscripcion.id,
+      fechaProgramada: '2027-01-10',
+      montoCentavos: 19900,
+      programacionId: `${suscripcion.id}:inicial`,
+    });
+
+    const movimiento = await db.movimientos.get(resultado.movimientoId);
+
+    expect(movimiento?.montoCentavos).toBe(19900);
+    expect(resultado.periodoId).toBe('tarjeta-test-2027-01');
   });
 });
