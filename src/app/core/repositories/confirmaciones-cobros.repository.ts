@@ -1,10 +1,11 @@
 import { inject, Injectable } from '@angular/core';
 import type { ConfirmacionCobroPersistida } from '../../features/suscripciones/domain/confirmacion-cobros';
 import { idOcurrencia } from '../../features/suscripciones/domain/confirmacion-cobros';
-import { validarOcurrencia } from '../../features/suscripciones/domain/validar-ocurrencia';
 import { TARJETAS_DATABASE } from '../database.token';
-import type { Movimiento } from '../models';
-import { permiteProyeccion } from '../../features/suscripciones/domain/estado-suscripcion';
+import type { Movimiento, Suscripcion } from '../models';
+import { obtenerProgramacionVigente } from '../../features/suscripciones/domain/programacion-suscripcion';
+import { estabaActivaEnFecha } from '../../features/suscripciones/domain/vigencia-estado-suscripcion';
+import { validarOcurrenciaProgramada } from '../../features/suscripciones/domain/validar-ocurrencia-programada';
 
 @Injectable({ providedIn: 'root' })
 export class ConfirmacionesCobrosRepository {
@@ -32,18 +33,17 @@ export class ConfirmacionesCobrosRepository {
 
     await database.transaction(
       'rw',
-      database.suscripciones,
-      database.tarjetas,
-      database.movimientos,
-      database.confirmacionesCobro,
+      [
+        database.suscripciones,
+        database.tarjetas,
+        database.movimientos,
+        database.confirmacionesCobro,
+        database.programacionesSuscripcion,
+        database.vigenciasEstadoSuscripcion,
+      ],
       async () => {
-        const suscripcion = await database.suscripciones.get(suscripcionId);
+        const { suscripcion, montoCentavos } = await this.validarCobroHistorico(suscripcionId, fechaProgramada);
 
-        if (!suscripcion || !permiteProyeccion(suscripcion)) {
-          throw new Error('La suscripcion no existe o esta inactiva.');
-        }
-
-        validarOcurrencia(suscripcion, fechaProgramada);
         if (
           movimiento.suscripcionId !== suscripcion.id ||
           movimiento.fecha !== fechaProgramada ||
@@ -52,8 +52,8 @@ export class ConfirmacionesCobrosRepository {
           throw new Error('El movimiento no corresponde a la ocurrencia.');
         }
 
-        if (suscripcion.tarjetaId !== movimiento.tarjetaId || suscripcion.montoCentavos !== movimiento.montoCentavos) {
-          throw new Error('El movimiento no coincide con la suscripcion.');
+        if (suscripcion.tarjetaId !== movimiento.tarjetaId || montoCentavos !== movimiento.montoCentavos) {
+          throw new Error('El movimiento no coincide con la programación histórica.');
         }
 
         const tarjeta = await database.tarjetas.get(movimiento.tarjetaId);
@@ -93,18 +93,19 @@ export class ConfirmacionesCobrosRepository {
 
     await database.transaction(
       'rw',
-      database.suscripciones,
-      database.tarjetas,
-      database.movimientos,
-      database.confirmacionesCobro,
+      [
+        database.suscripciones,
+        database.tarjetas,
+        database.movimientos,
+        database.confirmacionesCobro,
+        database.programacionesSuscripcion,
+        database.vigenciasEstadoSuscripcion,
+      ],
       async () => {
-        const suscripcion = await database.suscripciones.get(suscripcionId);
-
+        const { suscripcion, montoCentavos } = await this.validarCobroHistorico(suscripcionId, fechaProgramada);
         if (!suscripcion || !suscripcion.activa) {
           throw new Error('La suscripción no existe o está inactiva.');
         }
-
-        validarOcurrencia(suscripcion, fechaProgramada);
 
         const tarjeta = await database.tarjetas.get(suscripcion.tarjetaId);
 
@@ -125,7 +126,7 @@ export class ConfirmacionesCobrosRepository {
         if (
           movimiento.tarjetaId !== suscripcion.tarjetaId ||
           movimiento.tipo !== 'COMPRA' ||
-          movimiento.montoCentavos !== suscripcion.montoCentavos ||
+          movimiento.montoCentavos !== montoCentavos ||
           movimiento.fecha !== fechaProgramada ||
           movimiento.establecimiento.trim().toLocaleLowerCase('es-MX') !==
             suscripcion.nombre.trim().toLocaleLowerCase('es-MX')
@@ -181,5 +182,45 @@ export class ConfirmacionesCobrosRepository {
         !movimientosConfirmados.has(m.id) &&
         !m.suscripcionId,
     );
+  }
+
+  private async validarCobroHistorico(
+    suscripcionId: string,
+    fechaProgramada: string,
+  ): Promise<{
+    suscripcion: Suscripcion;
+    montoCentavos: number;
+  }> {
+    const { database } = this;
+
+    const suscripcion = await database.suscripciones.get(suscripcionId);
+
+    if (!suscripcion) {
+      throw new Error('La suscripción no existe.');
+    }
+
+    const programaciones = await database.programacionesSuscripcion
+      .where('suscripcionId')
+      .equals(suscripcionId)
+      .toArray();
+
+    const programacion = obtenerProgramacionVigente(programaciones, suscripcionId, fechaProgramada);
+
+    if (!programacion) {
+      throw new Error('No existe programación para esta ocurrencia.');
+    }
+
+    validarOcurrenciaProgramada(programacion, fechaProgramada);
+
+    const vigencias = await database.vigenciasEstadoSuscripcion.where('suscripcionId').equals(suscripcionId).toArray();
+
+    if (!estabaActivaEnFecha(vigencias, suscripcionId, fechaProgramada)) {
+      throw new Error('La suscripción no estaba activa en esa fecha.');
+    }
+
+    return {
+      suscripcion,
+      montoCentavos: programacion.montoCentavos,
+    };
   }
 }

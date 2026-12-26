@@ -34,7 +34,6 @@ export function obtenerOcurrenciasPendientes(
   validarProgramaciones(programaciones);
   validarVigenciasEstado(vigencias);
 
-
   const confirmadas = new Set(confirmaciones.map(c => c.id));
 
   const pendientes: CobroPendiente[] = [];

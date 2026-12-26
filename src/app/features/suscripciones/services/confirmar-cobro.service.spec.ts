@@ -62,22 +62,43 @@ describe('ConfirmarCobroService', () => {
 
     await db.transaction(
       'rw',
-      db.confirmacionesCobro,
-      db.movimientos,
-      db.suscripciones,
-      db.tarjetas,
-      db.configuracionesCorte,
+      [
+        db.confirmacionesCobro,
+        db.movimientos,
+        db.suscripciones,
+        db.tarjetas,
+        db.configuracionesCorte,
+        db.programacionesSuscripcion,
+        db.vigenciasEstadoSuscripcion,
+      ],
       async () => {
         await db.confirmacionesCobro.clear();
         await db.movimientos.clear();
         await db.suscripciones.clear();
         await db.tarjetas.clear();
         await db.configuracionesCorte.clear();
+        await db.programacionesSuscripcion.clear();
+        await db.vigenciasEstadoSuscripcion.clear();
       },
     );
 
     await db.tarjetas.add(tarjeta);
     await db.suscripciones.add(suscripcion);
+    await db.programacionesSuscripcion.add({
+      id: `${suscripcion.id}:inicial`,
+      suscripcionId: suscripcion.id,
+      fechaInicio: suscripcion.proximoCobro,
+      montoCentavos: suscripcion.montoCentavos,
+      frecuencia: suscripcion.frecuencia,
+      proximoCobro: suscripcion.proximoCobro,
+    });
+
+    await db.vigenciasEstadoSuscripcion.add({
+      id: `${suscripcion.id}:estado-inicial`,
+      suscripcionId: suscripcion.id,
+      estado: 'ACTIVA',
+      fechaInicio: suscripcion.proximoCobro,
+    });
   });
 
   it('confirma un cobro antes del corte en el periodo actual', async () => {
@@ -107,6 +128,14 @@ describe('ConfirmarCobroService', () => {
     await db.suscripciones.update(suscripcion.id, {
       proximoCobro: '2027-01-20',
     });
+    await db.programacionesSuscripcion.update(`${suscripcion.id}:inicial`, {
+      fechaInicio: '2027-01-20',
+      proximoCobro: '2027-01-20',
+    });
+
+    await db.vigenciasEstadoSuscripcion.update(`${suscripcion.id}:estado-inicial`, {
+      fechaInicio: '2027-01-20',
+    });
 
     const resultado = await service.confirmar(crearCobro('2027-01-20'));
 
@@ -127,6 +156,15 @@ describe('ConfirmarCobroService', () => {
 
     await db.suscripciones.update(suscripcion.id, {
       proximoCobro: '2027-02-18',
+    });
+
+    await db.programacionesSuscripcion.update(`${suscripcion.id}:inicial`, {
+      fechaInicio: '2027-02-18',
+      proximoCobro: '2027-02-18',
+    });
+
+    await db.vigenciasEstadoSuscripcion.update(`${suscripcion.id}:estado-inicial`, {
+      fechaInicio: '2027-02-18',
     });
 
     const resultado = await service.confirmar(crearCobro('2027-02-18'));

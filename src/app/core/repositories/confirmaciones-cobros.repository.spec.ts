@@ -57,15 +57,43 @@ describe('Confirmaciones de cobros en Dexie', () => {
 
     await db.open();
 
-    await db.transaction('rw', db.confirmacionesCobro, db.movimientos, db.suscripciones, db.tarjetas, async () => {
-      await db.confirmacionesCobro.clear();
-      await db.movimientos.clear();
-      await db.suscripciones.clear();
-      await db.tarjetas.clear();
-    });
+    await db.transaction(
+      'rw',
+      [
+        db.suscripciones,
+        db.tarjetas,
+        db.movimientos,
+        db.confirmacionesCobro,
+        db.programacionesSuscripcion,
+        db.vigenciasEstadoSuscripcion,
+      ],
+      async () => {
+        await db.confirmacionesCobro.clear();
+        await db.movimientos.clear();
+        await db.suscripciones.clear();
+        await db.tarjetas.clear();
+        await db.programacionesSuscripcion.clear();
+        await db.vigenciasEstadoSuscripcion.clear();
+      },
+    );
 
     await db.tarjetas.add(tarjeta);
     await db.suscripciones.add(suscripcion);
+    await db.programacionesSuscripcion.add({
+      id: `${suscripcion.id}:inicial`,
+      suscripcionId: suscripcion.id,
+      fechaInicio: suscripcion.proximoCobro,
+      montoCentavos: suscripcion.montoCentavos,
+      frecuencia: suscripcion.frecuencia,
+      proximoCobro: suscripcion.proximoCobro,
+    });
+
+    await db.vigenciasEstadoSuscripcion.add({
+      id: `${suscripcion.id}:estado-inicial`,
+      suscripcionId: suscripcion.id,
+      estado: 'ACTIVA',
+      fechaInicio: suscripcion.proximoCobro,
+    });
   });
 
   afterAll(async () => {
@@ -131,12 +159,14 @@ describe('Confirmaciones de cobros en Dexie', () => {
     expect(await db.confirmacionesCobro.count()).toBe(1);
   });
 
-  it('rechaza confirmaciones de suscripciones inactivas', async () => {
-    await db.suscripciones.update(suscripcion.id, {
-      activa: false,
+  it('rechaza cobros de fechas en que la suscripción estaba suspendida', async () => {
+    await db.vigenciasEstadoSuscripcion.update(`${suscripcion.id}:estado-inicial`, {
+      estado: 'SUSPENDIDA',
     });
 
-    await expect(repository.confirmarCobro(suscripcion.id, '2027-01-10', crearMovimiento())).rejects.toThrow();
+    await expect(repository.confirmarCobro(suscripcion.id, '2027-01-10', crearMovimiento())).rejects.toThrow(
+      'La suscripción no estaba activa en esa fecha.',
+    );
 
     expect(await db.movimientos.count()).toBe(0);
     expect(await db.confirmacionesCobro.count()).toBe(0);
@@ -192,27 +222,17 @@ describe('Confirmaciones de cobros en Dexie', () => {
     expect(await db.movimientos.count()).toBe(0);
     expect(await db.confirmacionesCobro.count()).toBe(0);
   });
-  it('rechaza una fecha fuera de la programación mensual', async () => {
-    await expect(
-      repository.confirmarCobro(suscripcion.id, '2027-01-17', {
-        ...crearMovimiento(),
-        fecha: '2027-01-17',
-      }),
-    ).rejects.toThrow('La fecha no corresponde a una ocurrencia programada.');
 
-    expect(await db.movimientos.count()).toBe(0);
-    expect(await db.confirmacionesCobro.count()).toBe(0);
-  });
-
-  it('rechaza una fecha anterior al próximo cobro', async () => {
+  it('rechaza ocurrencias anteriores a la programación histórica', async () => {
     await expect(
       repository.confirmarCobro(suscripcion.id, '2026-12-10', {
         ...crearMovimiento(),
         fecha: '2026-12-10',
       }),
-    ).rejects.toThrow('La ocurrencia es anterior al próximo cobro.');
+    ).rejects.toThrow('No existe programación para esta ocurrencia.');
 
     expect(await db.movimientos.count()).toBe(0);
+    expect(await db.confirmacionesCobro.count()).toBe(0);
   });
 
   it('rechaza un movimiento asociado a otra suscripción', async () => {
@@ -249,8 +269,13 @@ describe('Confirmaciones de cobros en Dexie', () => {
     expect(await db.movimientos.count()).toBe(0);
     expect(await db.confirmacionesCobro.count()).toBe(0);
   });
+
   it('acepta una ocurrencia anual programada', async () => {
     await db.suscripciones.update(suscripcion.id, {
+      frecuencia: FRECUENCIA_MENSUAL.ANUAL,
+    });
+
+    await db.programacionesSuscripcion.update(`${suscripcion.id}:inicial`, {
       frecuencia: FRECUENCIA_MENSUAL.ANUAL,
     });
 
@@ -329,5 +354,55 @@ describe('Confirmaciones de cobros en Dexie', () => {
     const coincidencias = await repository.buscarMovimientosCoincidentes(tarjeta.id, '2027-01-10', 19900, 'Netflix');
 
     expect(coincidencias).toHaveLength(0);
+  });
+
+  it('confirma un cobro histórico con su importe original', async () => {
+    await db.suscripciones.update(suscripcion.id, {
+      montoCentavos: 21900,
+      proximoCobro: '2027-02-10',
+    });
+
+    await db.programacionesSuscripcion.update(`${suscripcion.id}:inicial`, {
+      fechaFin: '2027-02-09',
+    });
+
+    await db.programacionesSuscripcion.add({
+      id: `${suscripcion.id}:segunda`,
+      suscripcionId: suscripcion.id,
+      fechaInicio: '2027-02-10',
+      montoCentavos: 21900,
+      frecuencia: 'MENSUAL',
+      proximoCobro: '2027-02-10',
+    });
+
+    await repository.confirmarCobro(suscripcion.id, '2027-01-10', crearMovimiento('movimiento-historico'));
+
+    const movimiento = await db.movimientos.get('movimiento-historico');
+
+    expect(movimiento?.montoCentavos).toBe(19900);
+    expect(await db.confirmacionesCobro.count()).toBe(1);
+  });
+
+  it('permite confirmar un pendiente anterior a la cancelación', async () => {
+    await db.suscripciones.update(suscripcion.id, {
+      estado: 'CANCELADA',
+      activa: false,
+    });
+
+    await db.vigenciasEstadoSuscripcion.update(`${suscripcion.id}:estado-inicial`, {
+      fechaFin: '2027-01-15',
+    });
+
+    await db.vigenciasEstadoSuscripcion.add({
+      id: 'vigencia-cancelada',
+      suscripcionId: suscripcion.id,
+      estado: 'CANCELADA',
+      fechaInicio: '2027-01-16',
+    });
+
+    await repository.confirmarCobro(suscripcion.id, '2027-01-10', crearMovimiento());
+
+    expect(await db.movimientos.count()).toBe(1);
+    expect(await db.confirmacionesCobro.count()).toBe(1);
   });
 });
