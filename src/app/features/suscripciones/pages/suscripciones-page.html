@@ -25,7 +25,12 @@
       (editar)="editar($event)"
       (cambiarEstado)="solicitarCambioEstado($event)" />
   </section>
-  <app-cobros-por-confirmar [cobros]="cobrosPendientes()" [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
+  <app-cobros-por-confirmar
+    [cobros]="cobrosPendientes()"
+    [suscripciones]="suscripciones()"
+    [tarjetas]="tarjetas()"
+    [procesandoId]="procesandoCobroId()"
+    (confirmar)="confirmarCobro($event)" />
   <app-proximos-cobros [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
 
   <p-dialog

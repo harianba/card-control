@@ -21,10 +21,19 @@ describe('Estados de suscripciones en Dexie', () => {
   beforeEach(async () => {
     await db.open();
 
-    await db.transaction('rw', db.vigenciasEstadoSuscripcion, db.suscripciones, async () => {
-      await db.vigenciasEstadoSuscripcion.clear();
-      await db.suscripciones.clear();
-    });
+    await db.transaction(
+      'rw',
+      db.tarjetas,
+      db.suscripciones,
+      db.programacionesSuscripcion,
+      db.vigenciasEstadoSuscripcion,
+      async () => {
+        await db.vigenciasEstadoSuscripcion.clear();
+        await db.programacionesSuscripcion.clear();
+        await db.suscripciones.clear();
+        await db.tarjetas.clear();
+      },
+    );
 
     await db.suscripciones.add(suscripcion);
 
@@ -33,6 +42,16 @@ describe('Estados de suscripciones en Dexie', () => {
       suscripcionId: suscripcion.id,
       estado: ESTADO_SUSCRIPCION.PENDIENTE,
       fechaInicio: '2026-12-01',
+    });
+
+    await db.tarjetas.add({
+      id: 'tarjeta-estados-1',
+      nombre: 'Tarjeta de prueba',
+      banco: 'BBVA',
+      color: '#2563eb',
+      diaCorte: 15,
+      diasParaPago: 20,
+      activa: true,
     });
   });
 
@@ -130,5 +149,52 @@ describe('Estados de suscripciones en Dexie', () => {
 
     expect(vigencias).toHaveLength(1);
     expect(vigencias[0].estado).toBe(ESTADO_SUSCRIPCION.SUSPENDIDA);
+  });
+
+  it('crea programación y vigencia al registrar una suscripción', async () => {
+    const nueva: Suscripcion = {
+      id: 'suscripcion-nueva',
+      tarjetaId: 'tarjeta-estados-1',
+      nombre: 'Netflix',
+      montoCentavos: 19900,
+      frecuencia: 'MENSUAL',
+      proximoCobro: fechaLocalHoy(),
+      estado: ESTADO_SUSCRIPCION.PENDIENTE,
+      activa: false,
+    };
+
+    await repository.guardarSuscripcion(nueva);
+
+    const programaciones = await db.programacionesSuscripcion.where('suscripcionId').equals(nueva.id).toArray();
+
+    const vigencias = await db.vigenciasEstadoSuscripcion.where('suscripcionId').equals(nueva.id).toArray();
+
+    expect(programaciones).toHaveLength(1);
+    expect(vigencias).toHaveLength(1);
+
+    expect(programaciones[0].proximoCobro).toBe(nueva.proximoCobro);
+    expect(vigencias[0].estado).toBe(ESTADO_SUSCRIPCION.PENDIENTE);
+  });
+
+  it('permite activar una suscripción recién registrada', async () => {
+    const nueva: Suscripcion = {
+      id: 'suscripcion-activar',
+      tarjetaId: 'tarjeta-estados-1',
+      nombre: 'Netflix',
+      montoCentavos: 19900,
+      frecuencia: 'MENSUAL',
+      proximoCobro: fechaLocalHoy(),
+      estado: ESTADO_SUSCRIPCION.PENDIENTE,
+      activa: false,
+    };
+
+    await repository.guardarSuscripcion(nueva);
+
+    await repository.cambiarEstado(nueva.id, ESTADO_SUSCRIPCION.ACTIVA);
+
+    const actual = await db.suscripciones.get(nueva.id);
+
+    expect(actual?.estado).toBe(ESTADO_SUSCRIPCION.ACTIVA);
+    expect(actual?.activa).toBe(true);
   });
 });

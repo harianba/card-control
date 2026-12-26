@@ -20,8 +20,7 @@ import { SuscripcionesRepository } from '../../../core/repositories/suscripcione
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
 import { DialogModule } from 'primeng/dialog';
 import { ConfirmacionesCobrosRepository } from '../../../core/repositories/confirmaciones-cobros.repository';
-import { ConfirmacionCobro, ConfirmacionCobroPersistida, idOcurrencia } from '../domain/confirmacion-cobros';
-import { CobroProyectado } from '../domain/proyeccion-suscripciones';
+import { ConfirmacionCobro, ConfirmacionCobroPersistida } from '../domain/confirmacion-cobros';
 import { ConfirmarCobroService } from '../services/confirmar-cobro.service';
 import { ProximosCobros } from './proximos-cobros';
 import { obtenerEstadoSuscripcion } from '../domain/estado-suscripcion';
@@ -29,7 +28,7 @@ import { SuscripcionForm, SuscripcionFormulario } from '../components/suscripcio
 import { CambioEstadoSolicitado, SuscripcionesTabla } from '../components/suscripciones-tabla';
 import { ProgramacionSuscripcion } from '../domain/programacion-suscripcion';
 import { VigenciaEstadoSuscripcion } from '../domain/vigencia-estado-suscripcion';
-import { obtenerOcurrenciasPendientes } from '../domain/ocurrencias-pendientes';
+import { CobroPendiente, obtenerOcurrenciasPendientes } from '../domain/ocurrencias-pendientes';
 import { db } from '../../../core/database';
 import { CobrosPorConfirmar } from '../components/cobros-por-confirmar';
 
@@ -71,7 +70,7 @@ export class SuscripcionesPage {
   protected readonly confirmaciones = signal<ConfirmacionCobro[]>([]);
   protected readonly procesandoCobroId = signal<string | null>(null);
   protected readonly dialogoConciliacion = signal(false);
-  protected readonly cobroPendiente = signal<CobroProyectado | null>(null);
+  protected readonly cobroPendiente = signal<CobroPendiente | null>(null);
   protected readonly coincidencias = signal<Movimiento[]>([]);
   protected readonly suscripcionEditando = computed(
     () => this.suscripciones().find(s => s.id === this.editandoId()) ?? null,
@@ -208,12 +207,10 @@ export class SuscripcionesPage {
     );
   }
 
-  protected async confirmarCobro(cobro: CobroProyectado): Promise<void> {
+  protected async confirmarCobro(cobro: CobroPendiente): Promise<void> {
     if (this.procesandoCobroId()) return;
 
-    const ocurrenciaId = idOcurrencia(cobro.suscripcionId, cobro.fecha);
-
-    this.procesandoCobroId.set(ocurrenciaId);
+    this.procesandoCobroId.set(cobro.ocurrenciaId);
 
     try {
       const suscripcion = this.suscripciones().find(s => s.id === cobro.suscripcionId);
@@ -223,13 +220,14 @@ export class SuscripcionesPage {
       }
 
       const coincidencias = await this.confirmacionesRepository.buscarMovimientosCoincidentes(
-        cobro.tarjetaId,
-        cobro.fecha,
+        suscripcion.tarjetaId,
+        cobro.fechaProgramada,
         cobro.montoCentavos,
         suscripcion.nombre,
       );
 
       if (coincidencias.length === 0) {
+        this.procesandoCobroId.set(null);
         await this.registrarNuevoCobro(cobro);
         return;
       }
@@ -249,17 +247,15 @@ export class SuscripcionesPage {
     }
   }
 
-  private async registrarNuevoCobro(cobro: CobroProyectado): Promise<void> {
-    const ocurrenciaId = idOcurrencia(cobro.suscripcionId, cobro.fecha);
-
+  private async registrarNuevoCobro(cobro: CobroPendiente): Promise<void> {
     if (this.procesandoCobroId()) return;
 
-    this.procesandoCobroId.set(ocurrenciaId);
+    this.procesandoCobroId.set(cobro.ocurrenciaId);
 
     try {
-      const resultado = await this.confirmarCobroService.confirmar(cobro);
+      const resultado = await this.confirmarCobroService.confirmarHistorico(cobro);
 
-      await this.cargarConfirmaciones(this.suscripciones());
+      await this.cargar();
 
       this.messages.add({
         severity: 'success',
@@ -286,14 +282,16 @@ export class SuscripcionesPage {
 
     if (!cobro || this.procesandoCobroId()) return;
 
-    const ocurrenciaId = idOcurrencia(cobro.suscripcionId, cobro.fecha);
-
-    this.procesandoCobroId.set(ocurrenciaId);
+    this.procesandoCobroId.set(cobro.ocurrenciaId);
 
     try {
-      await this.confirmacionesRepository.vincularMovimientoExistente(cobro.suscripcionId, cobro.fecha, movimientoId);
+      await this.confirmacionesRepository.vincularMovimientoExistente(
+        cobro.suscripcionId,
+        cobro.fechaProgramada,
+        movimientoId,
+      );
 
-      await this.cargarConfirmaciones(this.suscripciones());
+      await this.cargar();
 
       this.messages.add({
         severity: 'success',
@@ -321,6 +319,8 @@ export class SuscripcionesPage {
     this.dialogoConciliacion.set(false);
     this.cobroPendiente.set(null);
     this.coincidencias.set([]);
+    this.procesandoCobroId.set(null);
+    this.cerrarConciliacion();
   }
 
   protected confirmarComoNuevo(): void {

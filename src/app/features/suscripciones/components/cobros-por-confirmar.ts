@@ -1,15 +1,16 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 
 import type { CobroPendiente } from '../domain/ocurrencias-pendientes';
 import type { Suscripcion, TarjetaCredito } from '../../../core/models';
+import { ButtonModule } from 'primeng/button';
 
 @Component({
   selector: 'app-cobros-por-confirmar',
   standalone: true,
-  imports: [TableModule, TagModule],
+  imports: [TableModule, TagModule, ButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section aria-label="Cobros por confirmar">
@@ -31,6 +32,7 @@ import type { Suscripcion, TarjetaCredito } from '../../../core/models';
             <th>Tarjeta</th>
             <th>Importe</th>
             <th>Estado</th>
+            <th>Acciones</th>
           </tr>
         </ng-template>
 
@@ -42,6 +44,13 @@ import type { Suscripcion, TarjetaCredito } from '../../../core/models';
             <td>{{ moneda(c.montoCentavos) }}</td>
             <td>
               <p-tag value="Pendiente" severity="warn" />
+            </td>
+            <td>
+              <p-button
+                label="Confirmar cobro"
+                [loading]="procesandoId() === c.ocurrenciaId"
+                [disabled]="procesandoId() !== null"
+                (onClick)="confirmar.emit(c)" />
             </td>
           </tr>
         </ng-template>
@@ -59,6 +68,8 @@ export class CobrosPorConfirmar {
   readonly cobros = input.required<CobroPendiente[]>();
   readonly suscripciones = input.required<Suscripcion[]>();
   readonly tarjetas = input.required<TarjetaCredito[]>();
+  readonly procesandoId = input<string | null>(null);
+  readonly confirmar = output<CobroPendiente>();
 
   protected nombreSuscripcion(id: string): string {
     return this.suscripciones().find(s => s.id === id)?.nombre ?? id;
