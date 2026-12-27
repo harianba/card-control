@@ -12,21 +12,24 @@
         </tr>
       </thead>
       <tbody>
-        @for (r of resumen(); track r.tarjeta.id) {
-          @for (c of mensualidades(); track c.id) {
-            @if (c.periodoId === r.periodo.id) {
-              <tr>
-                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
-                <td>{{ nombrePlan(c.planId) }}</td>
-                <td>{{ c.numeroPago }} / {{ mesesPlan(c.planId) }}</td>
-                <td>{{ mesesPlan(c.planId) - c.numeroPago }}</td>
-                <td>{{ dinero(c.montoCentavos) }}</td>
-              </tr>
-            }
-          }
+        @for (fila of mensualidadesVisibles(); track fila.mensualidad.id) {
+          <tr>
+            <td>
+              <span class="dot" [style.background]="fila.resumen.tarjeta.color"> </span>
+              {{ fila.resumen.tarjeta.nombre }}
+            </td>
+            <td>{{ nombrePlan(fila.mensualidad.planId) }}</td>
+            <td>
+              {{ fila.mensualidad.numeroPago }} /
+              {{ mesesPlan(fila.mensualidad.planId) }}
+            </td>
+            <td>
+              {{ mesesPlan(fila.mensualidad.planId) - fila.mensualidad.numeroPago }}
+            </td>
+            <td>{{ dinero(fila.mensualidad.montoCentavos) }}</td>
+          </tr>
         }
       </tbody>
     </table>
   </div>
-  <p class="hint">Suscripciones y conciliación bancaria: próximas fases.</p>
 </section>

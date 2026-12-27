@@ -22,4 +22,16 @@ export class MsiTabla {
   protected dinero(c: number): string {
     return (c / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
   }
+
+  protected readonly mensualidadesVisibles = computed(() => {
+    const resumenPorPeriodo = new Map(this.resumen().map(r => [r.periodo.id, r]));
+
+    return this.mensualidades()
+      .filter(m => resumenPorPeriodo.has(m.periodoId))
+      .map(m => ({
+        mensualidad: m,
+        resumen: resumenPorPeriodo.get(m.periodoId)!,
+      }))
+      .sort((a, b) => a.resumen.tarjeta.nombre.localeCompare(b.resumen.tarjeta.nombre));
+  });
 }

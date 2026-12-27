@@ -1,5 +1,5 @@
 import { FechaPresentacionPipe } from '../../../shared/pipes/fecha-presentacion.pipe';
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { Movimiento } from '../../../core/models';
 import { TarjetaResumen } from './resumen.models';
 import { ConfirmacionCobroPersistida } from '../../suscripciones/domain/confirmacion-cobros';
@@ -54,4 +54,16 @@ export class ComprasTabla {
         return 'secondary';
     }
   }
+
+  protected readonly movimientosVisibles = computed(() => {
+    const resumenPorPeriodo = new Map(this.resumen().map(r => [r.periodo.id, r]));
+
+    return this.movimientos()
+      .filter(m => resumenPorPeriodo.has(m.periodoId))
+      .map(m => ({
+        movimiento: m,
+        resumen: resumenPorPeriodo.get(m.periodoId)!,
+      }))
+      .sort((a, b) => a.movimiento.fecha.localeCompare(b.movimiento.fecha));
+  });
 }
