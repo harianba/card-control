@@ -9,6 +9,7 @@ import {
   OrigenMovimiento,
 } from '../../movimientos/domain/origen-movimiento';
 import { TagModule } from 'primeng/tag';
+import { obtenerMovimientosVisibles } from '../domain/movimientos-visibles';
 
 @Component({
   selector: 'app-compras-tabla',
@@ -20,6 +21,9 @@ export class ComprasTabla {
   readonly resumen = input.required<TarjetaResumen[]>();
   readonly movimientos = input.required<Movimiento[]>();
   readonly confirmaciones = input<ConfirmacionCobroPersistida[]>([]);
+  protected readonly movimientosVisibles = computed(() =>
+    obtenerMovimientosVisibles(this.resumen(), this.movimientos()),
+  );
 
   protected dinero(c: number): string {
     return (c / 100).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
@@ -54,16 +58,4 @@ export class ComprasTabla {
         return 'secondary';
     }
   }
-
-  protected readonly movimientosVisibles = computed(() => {
-    const resumenPorPeriodo = new Map(this.resumen().map(r => [r.periodo.id, r]));
-
-    return this.movimientos()
-      .filter(m => resumenPorPeriodo.has(m.periodoId))
-      .map(m => ({
-        movimiento: m,
-        resumen: resumenPorPeriodo.get(m.periodoId)!,
-      }))
-      .sort((a, b) => a.movimiento.fecha.localeCompare(b.movimiento.fecha));
-  });
 }
