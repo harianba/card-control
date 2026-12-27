@@ -1,5 +1,13 @@
-import type { SaldoInicial } from '../../features/saldos-iniciales/domain/saldo-inicial.model';
+import type { SaldoInicial } from '../saldos-iniciales/domain/saldo-inicial.model';
 import type { ConfiguracionCorte } from '../../core/models';
+import {
+  MensualidadMSI,
+  Movimiento,
+  PagoTarjeta,
+  PlanMSI,
+  TarjetaCredito,
+  VencimientoPeriodo,
+} from '../../core/models';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,7 +19,6 @@ import { TarjetasRepository } from '../../core/repositories/tarjetas.repository'
 import { TarjetasResumen } from './components/tarjetas-resumen';
 import { ComprasTabla } from './components/compras-tabla';
 import { MsiTabla } from './components/msi-tabla';
-import { MensualidadMSI, Movimiento, PagoTarjeta, PlanMSI, TarjetaCredito } from '../../core/models';
 
 import { CompraForm, CompraFormulario } from './components/compra-form';
 
@@ -21,8 +28,9 @@ import { TarjetaForm, TarjetaFormulario } from '../tarjetas/components/tarjeta-f
 import { TarjetasService } from '../tarjetas/services/tarjetas.service';
 
 import { PagosService } from '../pagos/services/pagos.service';
-import { VencimientoPeriodo } from '../../core/models';
 import { DashboardQueryService } from './services/dashboard-query.service';
+import { ConfirmacionesCobrosRepository } from '../../core/repositories/confirmaciones-cobros.repository';
+import { ConfirmacionCobroPersistida } from '../suscripciones/domain/confirmacion-cobros';
 
 @Component({
   selector: 'app-dashboard',
@@ -56,6 +64,9 @@ export class Dashboard {
   readonly comprasGuardadas = signal(0);
   private readonly messages = inject(MessageService);
   private readonly repository = inject(TarjetasRepository);
+  private readonly confirmacionesRepository = inject(ConfirmacionesCobrosRepository);
+
+  readonly confirmacionesCobro = signal<ConfirmacionCobroPersistida[]>([]);
   tarjetas = signal<TarjetaCredito[]>([]);
   movimientos = signal<Movimiento[]>([]);
   mensualidades = signal<MensualidadMSI[]>([]);
@@ -112,6 +123,7 @@ export class Dashboard {
     this.mensualidades.set(data.mensualidades);
     this.pagos.set(data.pagos);
     this.planes.set(data.planes);
+    this.confirmacionesCobro.set(await this.confirmacionesRepository.obtenerTodasConfirmaciones());
   }
 
   async ejecutar(fn: () => Promise<void>, onSuccess?: () => void): Promise<void> {

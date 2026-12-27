@@ -7,6 +7,7 @@
           <th>Tarjeta</th>
           <th>Establecimiento</th>
           <th>Fecha</th>
+          <th>Origen</th>
           <th>Monto</th>
         </tr>
       </thead>
@@ -18,6 +19,11 @@
                 <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
                 <td>{{ m.establecimiento }}</td>
                 <td>{{ m.fecha | fechaPresentacion }}</td>
+                <td>
+                  <p-tag
+                    [value]="etiquetaOrigen(m)"
+                    [severity]="severidadOrigen(m)" />
+                </td>
                 <td>{{ dinero(m.montoCentavos) }}</td>
               </tr>
             }

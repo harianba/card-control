@@ -223,4 +223,8 @@ export class ConfirmacionesCobrosRepository {
       montoCentavos: programacion.montoCentavos,
     };
   }
+
+  obtenerTodasConfirmaciones(): Promise<ConfirmacionCobroPersistida[]> {
+    return this.database.confirmacionesCobro.toArray();
+  }
 }
