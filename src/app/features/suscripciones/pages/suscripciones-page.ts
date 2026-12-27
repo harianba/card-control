@@ -1,21 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { DatePickerModule } from 'primeng/datepicker';
-import { InputNumberModule } from 'primeng/inputnumber';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
-import {
-  ESTADO_SUSCRIPCION,
-  EstadoSuscripcion,
-  FRECUENCIA_MENSUAL,
-  Movimiento,
-  Suscripcion,
-  TarjetaCredito,
-} from '../../../core/models';
+import { ESTADO_SUSCRIPCION, EstadoSuscripcion, Movimiento, Suscripcion, TarjetaCredito } from '../../../core/models';
 import { SuscripcionesRepository } from '../../../core/repositories/suscripciones.repository';
 import { TarjetasRepository } from '../../../core/repositories/tarjetas.repository';
 import { DialogModule } from 'primeng/dialog';
@@ -36,13 +24,8 @@ import { CobrosPorConfirmar } from '../components/cobros-por-confirmar';
   selector: 'app-suscripciones-page',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
     RouterLink,
     ButtonModule,
-    SelectModule,
-    InputNumberModule,
-    InputTextModule,
-    DatePickerModule,
     ToastModule,
     ProximosCobros,
     DialogModule,
@@ -90,13 +73,6 @@ export class SuscripcionesPage {
   );
 
   protected readonly confirmacionesPersistidas = signal<ConfirmacionCobroPersistida[]>([]);
-
-  protected readonly frecuencias = [
-    { label: 'Mensual', value: FRECUENCIA_MENSUAL.MENSUAL },
-    { label: 'Anual', value: FRECUENCIA_MENSUAL.ANUAL },
-  ];
-
-  protected readonly estados = ESTADO_SUSCRIPCION;
 
   constructor() {
     void this.cargar();
@@ -264,6 +240,7 @@ export class SuscripcionesPage {
         life: 4500,
       });
 
+      this.procesandoCobroId.set(null);
       this.cerrarConciliacion();
     } catch (e) {
       this.messages.add({
@@ -300,6 +277,7 @@ export class SuscripcionesPage {
         life: 4500,
       });
 
+      this.procesandoCobroId.set(null);
       this.cerrarConciliacion();
     } catch (e) {
       this.messages.add({
@@ -319,8 +297,6 @@ export class SuscripcionesPage {
     this.dialogoConciliacion.set(false);
     this.cobroPendiente.set(null);
     this.coincidencias.set([]);
-    this.procesandoCobroId.set(null);
-    this.cerrarConciliacion();
   }
 
   protected confirmarComoNuevo(): void {

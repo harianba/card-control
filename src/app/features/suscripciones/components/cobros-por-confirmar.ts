@@ -47,6 +47,7 @@ import { ButtonModule } from 'primeng/button';
             </td>
             <td>
               <p-button
+                type="button"
                 label="Confirmar cobro"
                 [loading]="procesandoId() === c.ocurrenciaId"
                 [disabled]="procesandoId() !== null"
@@ -57,7 +58,7 @@ import { ButtonModule } from 'primeng/button';
 
         <ng-template #emptymessage>
           <tr>
-            <td colspan="5">No hay cobros pendientes por confirmar.</td>
+            <td colspan="6">No hay cobros pendientes por confirmar.</td>
           </tr>
         </ng-template>
       </p-table>
