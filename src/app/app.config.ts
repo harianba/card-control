@@ -1,10 +1,10 @@
-import { ApplicationConfig, LOCALE_ID } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
-import { routes } from './app.routes';
-import { providePrimeNG } from 'primeng/config';
-import Aura from '@primeuix/themes/aura';
 import { registerLocaleData } from '@angular/common';
 import localeEs from '@angular/common/locales/es'; // or '@angular/common/locales/es-MX'
+import { ApplicationConfig, LOCALE_ID } from '@angular/core';
+import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import Aura from '@primeuix/themes/aura';
+import { providePrimeNG } from 'primeng/config';
+import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -36,7 +36,7 @@ export const appConfig: ApplicationConfig = {
       },
       ripple: true,
     }),
-    { provide: LOCALE_ID, useValue: 'es' },
+    { provide: LOCALE_ID, useValue: 'es-MX' },
   ],
 };
 

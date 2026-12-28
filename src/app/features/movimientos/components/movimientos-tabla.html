@@ -1,0 +1,88 @@
+<section class="panel">
+  <h2>Historial de compras</h2>
+
+  <div class="cc-admin-fields">
+    <label for="tarjeta">
+      Tarjeta
+      <p-select
+        inputId="tarjeta"
+        [options]="opcionesTarjetas()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="filtros().tarjetaId"
+        (ngModelChange)="actualizarFiltro('tarjetaId', $event)" />
+    </label>
+
+    <label for="periodo">
+      Periodo
+      <p-select
+        inputId="periodo"
+        [options]="opcionesPeriodos()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="filtros().periodoId"
+        (ngModelChange)="actualizarFiltro('periodoId', $event)" />
+    </label>
+
+    <label for="origen">
+      Origen
+      <p-select
+        inputId="origen"
+        [options]="opcionesOrigen"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="filtros().origen"
+        (ngModelChange)="actualizarFiltro('origen', $event)" />
+    </label>
+  </div>
+
+  <p-table
+    [value]="movimientos()"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 20, 50]"
+    sortField="movimiento.fecha"
+    [sortOrder]="-1"
+    [tableStyle]="{ 'min-width': '46rem' }">
+    <ng-template #header>
+      <tr>
+        <th>Fecha</th>
+        <th>Tarjeta</th>
+        <th>Establecimiento</th>
+        <th>Periodo</th>
+        <th>Origen</th>
+        <th>Importe</th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-fila>
+      <tr>
+        <td>{{ fila.movimiento.fecha }}</td>
+        <td>{{ nombreTarjeta(fila.movimiento.tarjetaId) }}</td>
+        <td>{{ fila.movimiento.establecimiento }}</td>
+        <td>
+          {{ etiquetaPeriodo(fila.movimiento.periodoId, fila.movimiento.tarjetaId) }}
+        </td>
+        <td>
+          <p-tag [value]="etiquetaOrigen(fila.origen)" [severity]="severidadOrigen(fila.origen)" />
+        </td>
+        <td>
+          {{ fila.movimiento.montoCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6">No hay movimientos para los filtros seleccionados.</td>
+      </tr>
+    </ng-template>
+  </p-table>
+
+  <p>
+    <strong>
+      Total de movimientos filtrados:
+      {{ total() / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+    </strong>
+  </p>
+</section>
