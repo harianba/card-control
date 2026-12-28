@@ -408,19 +408,6 @@ th {
   white-space: nowrap;
   text-align: center;
 }
-
-@media (max-width: 650px) {
-  .app-nav {
-    gap: 6px;
-    padding: 10px 12px;
-  }
-
-  .app-nav a {
-    flex: 1 1 auto;
-    padding: 10px;
-    font-size: 0.875rem;
-  }
-}
 /* Card Control: navegación adaptable */
 
 .app-nav-header {
@@ -437,35 +424,6 @@ th {
   font-size: 1.1rem;
   font-weight: 700;
   text-decoration: none;
-}
-
-.app-menu-toggle {
-  display: none;
-  align-items: center;
-  gap: 8px;
-  background: #2563eb;
-}
-
-@media (max-width: 650px) {
-  .app-menu-toggle {
-    display: inline-flex;
-  }
-
-  .app-nav {
-    display: none;
-    flex-direction: column;
-    align-items: stretch;
-    padding: 8px 12px 12px;
-  }
-
-  .app-nav.app-nav-open {
-    display: flex;
-  }
-
-  .app-nav a {
-    text-align: left;
-    width: 100%;
-  }
 }
 /* Card Control: navegacion inferior movil */
 
@@ -526,5 +484,51 @@ th {
 
   body {
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+}
+/* Navegacion secundaria */
+
+.cc-more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cc-drawer-links {
+  display: grid;
+  gap: 8px;
+}
+
+.cc-drawer-links a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 14px;
+  border-radius: 10px;
+
+  color: #172033;
+  text-decoration: none;
+}
+
+.cc-drawer-links a:hover {
+  background: #f1f5f9;
+}
+
+.cc-drawer-links a.active {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.cc-drawer-links a:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+/* Navegacion principal por dispositivo */
+
+@media (max-width: 650px) {
+  .app-nav {
+    display: none;
   }
 }

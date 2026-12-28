@@ -1,0 +1,69 @@
+<header class="app-nav-header">
+  <a class="app-brand" routerLink="/"> Card Control </a>
+
+  <button
+    type="button"
+    class="cc-more-button"
+    aria-label="Abrir opciones adicionales"
+    aria-controls="cc-navigation-drawer"
+    [attr.aria-expanded]="drawerAbierto()"
+    (click)="abrirDrawer()">
+    <i class="pi pi-bars" aria-hidden="true"></i>
+    <span>Más</span>
+  </button>
+</header>
+
+<nav class="app-nav" aria-label="Navegación principal">
+  <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active"> Inicio </a>
+
+  <a routerLink="/movimientos" routerLinkActive="active"> Compras </a>
+
+  <a routerLink="/suscripciones" routerLinkActive="active"> Suscripciones </a>
+
+  <a routerLink="/msi" routerLinkActive="active"> MSI </a>
+</nav>
+
+<p-drawer
+  [(visible)]="drawerAbierto"
+  position="right"
+  header="Más opciones"
+  [modal]="true"
+  [dismissible]="true"
+  [showCloseIcon]="true"
+  styleClass="cc-navigation-drawer">
+  <nav id="cc-navigation-drawer" class="cc-drawer-links" aria-label="Navegación secundaria">
+    <a routerLink="/tarjetas" routerLinkActive="active" (click)="cerrarDrawer()">
+      <i class="pi pi-credit-card" aria-hidden="true"></i>
+      Tarjetas
+    </a>
+
+    <a routerLink="/saldos-iniciales" routerLinkActive="active" (click)="cerrarDrawer()">
+      <i class="pi pi-wallet" aria-hidden="true"></i>
+      Saldos iniciales
+    </a>
+  </nav>
+</p-drawer>
+
+<router-outlet />
+
+<nav class="cc-bottom-nav" aria-label="Navegación móvil">
+  <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active" aria-label="Inicio">
+    <i class="pi pi-home" aria-hidden="true"></i>
+    <span>Inicio</span>
+  </a>
+
+  <a routerLink="/movimientos" routerLinkActive="active" aria-label="Compras">
+    <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+    <span>Compras</span>
+  </a>
+
+  <a routerLink="/suscripciones" routerLinkActive="active" aria-label="Suscripciones">
+    <i class="pi pi-refresh" aria-hidden="true"></i>
+    <span>Suscripciones</span>
+  </a>
+
+  <a routerLink="/msi" routerLinkActive="active" aria-label="Meses sin intereses">
+    <i class="pi pi-credit-card" aria-hidden="true"></i>
+    <span>MSI</span>
+  </a>
+</nav>
