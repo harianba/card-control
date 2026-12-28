@@ -1,1 +1,47 @@
-{"$schema":"./node_modules/@angular/cli/lib/config/schema.json","version":1,"newProjectRoot":"projects","projects":{"control-tarjetas":{"projectType":"application","root":"","sourceRoot":"src","prefix":"app","architect":{"build":{"builder":"@angular/build:application","options":{"outputPath":"dist/control-tarjetas","index":"src/index.html","browser":"src/main.ts","tsConfig":"tsconfig.app.json","styles":["src/styles.css"]},"configurations":{"production":{"optimization":true,"outputHashing":"all"},"development":{"optimization":false,"sourceMap":true}},"defaultConfiguration":"development"},"serve":{"builder":"@angular/build:dev-server","configurations":{"production":{"buildTarget":"control-tarjetas:build:production"},"development":{"buildTarget":"control-tarjetas:build:development"}},"defaultConfiguration":"development"},"test":{"builder":"@angular/build:unit-test","options":{"tsConfig":"tsconfig.spec.json","buildTarget":"control-tarjetas:build:development"}}}}},"cli":{"analytics":false}}
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "newProjectRoot": "projects",
+  "projects": {
+    "control-tarjetas": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "src",
+      "prefix": "app",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/control-tarjetas",
+            "index": "src/index.html",
+            "browser": "src/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "styles": ["src/styles.css"]
+          },
+          "configurations": {
+            "production": { "optimization": true, "outputHashing": "all" },
+            "development": { "optimization": false, "sourceMap": true }
+          },
+          "defaultConfiguration": "development"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": { "buildTarget": "control-tarjetas:build:production" },
+            "development": { "buildTarget": "control-tarjetas:build:development" }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "tsconfig.spec.json",
+            "buildTarget": "control-tarjetas:build:development",
+            "setupFiles": ["src/test-setup.ts"]
+          }
+        }
+      }
+    }
+  },
+  "cli": { "analytics": false }
+}

@@ -35,6 +35,6 @@
     [guardando]="guardando()"
     [guardados]="comprasGuardadas()"
     (guardar)="registrarFormulario($event)" />
-  <app-compras-tabla [resumen]="resumen()" [movimientos]="movimientos()" />
+  <app-compras-tabla [resumen]="resumen()" [movimientos]="movimientos()" [confirmaciones]="confirmacionesCobro()" />
   <app-msi-tabla [resumen]="resumen()" [mensualidades]="mensualidades()" [planes]="planes()" />
 </main>

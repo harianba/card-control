@@ -1,0 +1,44 @@
+<section aria-label="Próximos cobros programados">
+  <h2>Próximos cobros programados</h2>
+
+  <p>Proyección informativa. Solo los cobros confirmados se registran como movimientos reales.</p>
+
+  <label for="horizonte-cobros">Cobros por suscripción</label>
+
+  <p-select
+    inputId="horizonte-cobros"
+    [options]="opciones"
+    optionLabel="label"
+    optionValue="value"
+    [ngModel]="cantidad()"
+    (ngModelChange)="cantidad.set($event)" />
+
+  @for (c of cobros(); track c.suscripcionId + ':' + c.fecha) {
+    <article>
+      <p>{{ c.fecha }} · {{ c.nombre }} · {{ c.tarjeta }} · {{ dinero(c.montoCentavos) }}</p>
+
+      @if (estaConfirmado(c)) {
+        <strong>Confirmado</strong>
+      } @else {
+        <p-button
+          type="button"
+          label="Confirmar cobro"
+          [loading]="estaProcesando(c)"
+          [disabled]="procesandoId() !== null"
+          (onClick)="solicitarConfirmacion(c)" />
+      }
+    </article>
+  } @empty {
+    <p>No hay cobros proyectados.</p>
+  }
+
+  <p>
+    Total proyectado:
+    <strong>{{ dinero(total()) }}</strong>
+  </p>
+
+  <p>
+    Total pendiente de confirmar:
+    <strong>{{ dinero(totalPendiente()) }}</strong>
+  </p>
+</section>

@@ -32,5 +32,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./features/saldos-iniciales/pages/saldos-iniciales-page').then(m => m.SaldosInicialesPage),
   },
+  {
+    path: 'suscripciones',
+    title: 'Suscripciones | Card Control',
+    loadComponent: () => import('./features/suscripciones/pages/suscripciones-page').then(m => m.SuscripcionesPage),
+  },
+
   { path: '**', redirectTo: '' },
 ];

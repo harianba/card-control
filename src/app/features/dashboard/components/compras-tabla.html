@@ -1,27 +1,32 @@
 <section class="panel">
   <h2>1. Compras del mes</h2>
-  <div class="scroll">
-    <table>
+  <div class="scroll cc-financial-scroll" tabindex="0" role="region" aria-label="Compras del periodo">
+    <table class="cc-financial-table">
       <thead>
         <tr>
           <th>Tarjeta</th>
           <th>Establecimiento</th>
           <th>Fecha</th>
+          <th>Origen</th>
           <th>Monto</th>
         </tr>
       </thead>
       <tbody>
-        @for (r of resumen(); track r.tarjeta.id) {
-          @for (m of movimientos(); track m.id) {
-            @if (m.periodoId === r.periodo.id) {
-              <tr>
-                <td><span class="dot" [style.background]="r.tarjeta.color"></span>{{ r.tarjeta.nombre }}</td>
-                <td>{{ m.establecimiento }}</td>
-                <td>{{ m.fecha | fechaPresentacion }}</td>
-                <td>{{ dinero(m.montoCentavos) }}</td>
-              </tr>
-            }
-          }
+        @for (fila of movimientosVisibles(); track fila.movimiento.id) {
+          <tr>
+            <td>
+              <span class="dot" [style.background]="fila.resumen.tarjeta.color"> </span>
+              {{ fila.resumen.tarjeta.nombre }}
+            </td>
+            <td>{{ fila.movimiento.establecimiento }}</td>
+            <td>
+              {{ fila.movimiento.fecha | fechaPresentacion }}
+            </td>
+            <td>
+              <p-tag [value]="etiquetaOrigen(fila.movimiento)" [severity]="severidadOrigen(fila.movimiento)" />
+            </td>
+            <td>{{ dinero(fila.movimiento.montoCentavos) }}</td>
+          </tr>
         }
       </tbody>
     </table>

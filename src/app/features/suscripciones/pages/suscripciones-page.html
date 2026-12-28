@@ -1,0 +1,81 @@
+<p-toast />
+<main class="wrap">
+  <section class="panel">
+    <a routerLink="/">← Volver al resumen</a>
+    <h1>Suscripciones</h1>
+    <p>Administra cargos programados. No se crean compras automáticamente.</p>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    @if (cargando()) {
+      <p>Cargando...</p>
+    }
+    <app-suscripcion-form
+      [tarjetas]="tarjetas()"
+      [suscripcion]="suscripcionEditando()"
+      [guardando]="guardando()"
+      (guardarDatos)="guardar($event)"
+      (cancelarEdicion)="cancelar()"
+      (errorFormulario)="mostrarErrorFormulario($event)" />
+    <h2>Registradas</h2>
+    <app-suscripciones-tabla
+      [suscripciones]="suscripciones()"
+      [tarjetas]="tarjetas()"
+      [guardando]="guardando()"
+      (editar)="editar($event)"
+      (cambiarEstado)="solicitarCambioEstado($event)" />
+  </section>
+  <app-cobros-por-confirmar
+    [cobros]="cobrosPendientes()"
+    [suscripciones]="suscripciones()"
+    [tarjetas]="tarjetas()"
+    [procesandoId]="procesandoCobroId()"
+    (confirmar)="confirmarCobro($event)" />
+  <app-proximos-cobros [suscripciones]="suscripciones()" [tarjetas]="tarjetas()" />
+
+  <p-dialog
+    header="Posible compra duplicada"
+    [visible]="dialogoConciliacion()"
+    (visibleChange)="!$event && cerrarConciliacion()"
+    [modal]="true"
+    [closable]="!procesandoCobroId()"
+    [dismissableMask]="false"
+    [style]="{ width: 'min(95vw, 36rem)' }">
+    <p>
+      Encontramos compras que podrían corresponder a este cobro. Selecciona una compra existente o registra un
+      movimiento nuevo.
+    </p>
+
+    @for (m of coincidencias(); track m.id) {
+      <article>
+        <p>
+          <strong>{{ m.establecimiento }}</strong>
+          · {{ m.fecha }} · {{ moneda(m.montoCentavos) }}
+        </p>
+
+        <p-button
+          type="button"
+          label="Vincular esta compra"
+          severity="secondary"
+          [disabled]="procesandoCobroId() !== null"
+          (onClick)="vincularCompra(m.id)" />
+      </article>
+    }
+
+    <div>
+      <p-button
+        type="button"
+        label="Registrar nuevo cobro"
+        [loading]="procesandoCobroId() !== null"
+        [disabled]="procesandoCobroId() !== null"
+        (onClick)="confirmarComoNuevo()" />
+
+      <p-button
+        type="button"
+        label="Cancelar"
+        severity="secondary"
+        [disabled]="procesandoCobroId() !== null"
+        (onClick)="cerrarConciliacion()" />
+    </div>
+  </p-dialog>
+</main>
