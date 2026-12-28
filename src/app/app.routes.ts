@@ -34,7 +34,9 @@ export const routes: Routes = [
   },
   {
     path: 'suscripciones',
+    title: 'Suscripciones | Card Control',
     loadComponent: () => import('./features/suscripciones/pages/suscripciones-page').then(m => m.SuscripcionesPage),
   },
+
   { path: '**', redirectTo: '' },
 ];
