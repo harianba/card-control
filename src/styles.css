@@ -398,3 +398,26 @@ th {
     font-size: 0.875rem;
   }
 }
+/* Navegación principal responsive */
+
+.app-nav {
+  align-items: center;
+}
+
+.app-nav a {
+  white-space: nowrap;
+  text-align: center;
+}
+
+@media (max-width: 650px) {
+  .app-nav {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+
+  .app-nav a {
+    flex: 1 1 auto;
+    padding: 10px;
+    font-size: 0.875rem;
+  }
+}
