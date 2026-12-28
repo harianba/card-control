@@ -1,15 +1,53 @@
-<nav class="app-nav" aria-label="Navegación principal">
-  <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active"> Resumen </a>
+<header class="app-nav-header">
+  <a class="app-brand" routerLink="/" (click)="cerrarMenu()"> Card Control </a>
 
-  <a routerLink="/tarjetas" routerLinkActive="active"> Tarjetas </a>
+  <button
+    type="button"
+    class="app-menu-toggle"
+    [attr.aria-expanded]="menuAbierto()"
+    aria-controls="app-main-nav"
+    aria-label="Abrir o cerrar menú de navegación"
+    (click)="alternarMenu()">
+    <i class="pi pi-bars" aria-hidden="true"></i>
+    <span>Menú</span>
+  </button>
+</header>
 
-  <a routerLink="/movimientos" routerLinkActive="active"> Movimientos </a>
+<nav id="app-main-nav" class="app-nav" [class.app-nav-open]="menuAbierto()" aria-label="Navegación principal">
+  <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active" (click)="cerrarMenu()">
+    Resumen
+  </a>
 
-  <a routerLink="/msi" routerLinkActive="active"> MSI </a>
+  <a routerLink="/tarjetas" routerLinkActive="active" (click)="cerrarMenu()"> Tarjetas </a>
 
-  <a routerLink="/suscripciones" routerLinkActive="active"> Suscripciones </a>
+  <a routerLink="/movimientos" routerLinkActive="active" (click)="cerrarMenu()"> Movimientos </a>
 
-  <a routerLink="/saldos-iniciales" routerLinkActive="active"> Saldos iniciales </a>
+  <a routerLink="/msi" routerLinkActive="active" (click)="cerrarMenu()"> MSI </a>
+
+  <a routerLink="/suscripciones" routerLinkActive="active" (click)="cerrarMenu()"> Suscripciones </a>
+
+  <a routerLink="/saldos-iniciales" routerLinkActive="active" (click)="cerrarMenu()"> Saldos iniciales </a>
 </nav>
 
 <router-outlet />
+<nav class="cc-bottom-nav" aria-label="Navegación móvil">
+  <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active" aria-label="Inicio">
+    <i class="pi pi-home" aria-hidden="true"></i>
+    <span>Inicio</span>
+  </a>
+
+  <a routerLink="/movimientos" routerLinkActive="active" aria-label="Compras">
+    <i class="pi pi-shopping-cart" aria-hidden="true"></i>
+    <span>Compras</span>
+  </a>
+
+  <a routerLink="/suscripciones" routerLinkActive="active" aria-label="Suscripciones">
+    <i class="pi pi-refresh" aria-hidden="true"></i>
+    <span>Suscripciones</span>
+  </a>
+
+  <a routerLink="/msi" routerLinkActive="active" aria-label="Meses sin intereses">
+    <i class="pi pi-credit-card" aria-hidden="true"></i>
+    <span>MSI</span>
+  </a>
+</nav>
