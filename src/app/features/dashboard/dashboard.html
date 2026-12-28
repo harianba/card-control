@@ -29,12 +29,6 @@
     ><small>Incluye únicamente los cortes del mes seleccionado; no es la deuda total global.</small>
   </div>
   <app-tarjetas-resumen [resumen]="resumen()" (pago)="pagar($event.periodoId, $event.tarjetaId, $event.monto)" />
-  <app-tarjeta-form [guardando]="guardando()" [guardados]="tarjetasGuardadas()" (guardar)="registrarTarjeta($event)" />
-  <app-compra-form
-    [tarjetas]="tarjetas()"
-    [guardando]="guardando()"
-    [guardados]="comprasGuardadas()"
-    (guardar)="registrarFormulario($event)" />
   <app-compras-tabla [resumen]="resumen()" [movimientos]="movimientos()" [confirmaciones]="confirmacionesCobro()" />
   <app-msi-tabla [resumen]="resumen()" [mensualidades]="mensualidades()" [planes]="planes()" />
 </main>

@@ -1,4 +1,10 @@
-import type { SaldoInicial } from '../saldos-iniciales/domain/saldo-inicial.model';
+import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
 import type { ConfiguracionCorte } from '../../core/models';
 import {
   MensualidadMSI,
@@ -8,30 +14,16 @@ import {
   TarjetaCredito,
   VencimientoPeriodo,
 } from '../../core/models';
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
 import { TarjetasRepository } from '../../core/repositories/tarjetas.repository';
-import { TarjetasResumen } from './components/tarjetas-resumen';
+import type { SaldoInicial } from '../saldos-iniciales/domain/saldo-inicial.model';
 import { ComprasTabla } from './components/compras-tabla';
 import { MsiTabla } from './components/msi-tabla';
+import { TarjetasResumen } from './components/tarjetas-resumen';
 
-import { CompraForm, CompraFormulario } from './components/compra-form';
-
-import { MovimientosService } from '../movimientos/services/movimientos.service';
-
-import { TarjetaForm, TarjetaFormulario } from '../tarjetas/components/tarjeta-form';
-import { TarjetasService } from '../tarjetas/services/tarjetas.service';
-
-import { PagosService } from '../pagos/services/pagos.service';
-import { DashboardQueryService } from './services/dashboard-query.service';
 import { ConfirmacionesCobrosRepository } from '../../core/repositories/confirmaciones-cobros.repository';
+import { PagosService } from '../pagos/services/pagos.service';
 import { ConfirmacionCobroPersistida } from '../suscripciones/domain/confirmacion-cobros';
-import { formatoPeriodo } from '../../shared/utils/formato-periodo';
+import { DashboardQueryService } from './services/dashboard-query.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -46,8 +38,6 @@ import { formatoPeriodo } from '../../shared/utils/formato-periodo';
     TarjetasResumen,
     ComprasTabla,
     MsiTabla,
-    CompraForm,
-    TarjetaForm,
   ],
   templateUrl: './dashboard.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,11 +48,7 @@ export class Dashboard {
   readonly vencimientos = signal<VencimientoPeriodo[]>([]);
   private readonly dashboardQuery = inject(DashboardQueryService);
   private readonly pagosService = inject(PagosService);
-  private readonly tarjetasService = inject(TarjetasService);
-  readonly tarjetasGuardadas = signal(0);
-  private readonly movimientosService = inject(MovimientosService);
   readonly guardando = signal(false);
-  readonly comprasGuardadas = signal(0);
   private readonly messages = inject(MessageService);
   private readonly repository = inject(TarjetasRepository);
   private readonly confirmacionesRepository = inject(ConfirmacionesCobrosRepository);
@@ -141,83 +127,6 @@ export class Dashboard {
     } finally {
       this.guardando.set(false);
     }
-  }
-
-  private mostrarPeriodoRegistrado(periodo: { anio: number; mes: number }, tipo: 'COMPRA' | 'MSI'): void {
-    this.anio.set(periodo.anio);
-    this.mes.set(periodo.mes);
-    this.messages.add({
-      severity: 'success',
-      summary: tipo === 'COMPRA' ? 'Compra registrada' : 'Plan MSI registrado',
-      detail: `Periodo de facturación: ${formatoPeriodo(periodo.anio, periodo.mes)}`,
-      life: 4500,
-    });
-  }
-
-  editarTarjeta(evento: { tarjetaId: string; nombre: string; banco: string; color: string }): void {
-    void this.ejecutar(
-      () => this.tarjetasService.actualizarDatos(evento.tarjetaId, evento),
-      () => this.messages.add({ severity: 'success', summary: 'Tarjeta actualizada', life: 4000 }),
-    );
-  }
-
-  configurarVencimiento(evento: {
-    tarjetaId: string;
-    periodoId: string;
-    fechaCorte: string;
-    fechaLimitePago: string;
-  }): void {
-    void this.ejecutar(
-      () =>
-        this.tarjetasService.configurarVencimiento(
-          evento.tarjetaId,
-          evento.periodoId,
-          evento.fechaCorte,
-          evento.fechaLimitePago,
-        ),
-      () => this.messages.add({ severity: 'success', summary: 'Fecha límite actualizada', life: 4000 }),
-    );
-  }
-
-  cambiarEstadoTarjeta(evento: { tarjetaId: string; activa: boolean }): void {
-    void this.ejecutar(
-      () => this.tarjetasService.cambiarEstado(evento.tarjetaId, evento.activa),
-      () =>
-        this.messages.add({
-          severity: 'success',
-          summary: evento.activa ? 'Tarjeta reactivada' : 'Tarjeta desactivada',
-          detail: 'El historial de movimientos se conserva.',
-          life: 4000,
-        }),
-    );
-  }
-
-  registrarTarjeta(datos: TarjetaFormulario): void {
-    void this.ejecutar(
-      async () => {
-        await this.tarjetasService.registrar(datos);
-      },
-      () => {
-        this.tarjetasGuardadas.update(n => n + 1);
-        this.messages.add({ severity: 'success', summary: 'Tarjeta registrada', detail: datos.nombre, life: 4000 });
-      },
-    );
-  }
-
-  registrarFormulario(datos: CompraFormulario): void {
-    let periodoGuardado: { anio: number; mes: number } | undefined;
-    void this.ejecutar(
-      async () => {
-        const resultado = await this.movimientosService.registrar(datos, this.tarjetas());
-        periodoGuardado = { anio: resultado.anio, mes: resultado.mes };
-      },
-      () => {
-        if (periodoGuardado) {
-          this.mostrarPeriodoRegistrado(periodoGuardado, datos.tipo);
-          this.comprasGuardadas.update(value => value + 1);
-        }
-      },
-    );
   }
 
   pagar(periodoId: string, tarjetaId: string, monto: number): void {
