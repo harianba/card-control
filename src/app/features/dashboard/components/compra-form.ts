@@ -24,6 +24,7 @@ export class CompraForm {
   readonly guardar = output<CompraFormulario>();
   readonly guardando = input(false);
   readonly guardados = input(0);
+  readonly modo = input<'COMPRA' | 'MSI' | 'AMBOS'>('AMBOS');
   private ultimoGuardado = 0;
   private readonly fb = inject(FormBuilder);
   protected readonly form = this.fb.nonNullable.group({
@@ -62,17 +63,33 @@ export class CompraForm {
 
   protected enviar(tipo: 'COMPRA' | 'MSI'): void {
     if (this.guardando()) return;
+
+    if (this.modo() !== 'AMBOS' && this.modo() !== tipo) return;
+
     this.form.markAllAsTouched();
+
     const { tarjetaId, establecimiento, fecha, monto, plazo } = this.form.getRawValue();
+
     if (
-      this.form.invalid ||
+      this.form.controls.tarjetaId.invalid ||
+      this.form.controls.establecimiento.invalid ||
+      this.form.controls.fecha.invalid ||
+      this.form.controls.monto.invalid ||
+      (tipo === 'MSI' && (this.form.controls.plazo.invalid || !Number.isInteger(plazo))) ||
       !Number.isFinite(monto) ||
-      !Number.isInteger(plazo) ||
       !establecimiento.trim() ||
       !this.tarjetas().some(t => t.id === tarjetaId && t.activa)
-    )
+    ) {
       return;
+    }
 
-    this.guardar.emit({ tipo, tarjetaId, establecimiento: establecimiento.trim(), fecha, monto, plazo });
+    this.guardar.emit({
+      tipo,
+      tarjetaId,
+      establecimiento: establecimiento.trim(),
+      fecha,
+      monto,
+      plazo,
+    });
   }
 }

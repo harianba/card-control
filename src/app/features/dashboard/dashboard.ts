@@ -31,6 +31,7 @@ import { PagosService } from '../pagos/services/pagos.service';
 import { DashboardQueryService } from './services/dashboard-query.service';
 import { ConfirmacionesCobrosRepository } from '../../core/repositories/confirmaciones-cobros.repository';
 import { ConfirmacionCobroPersistida } from '../suscripciones/domain/confirmacion-cobros';
+import { formatoPeriodo } from '../../shared/utils/formato-periodo';
 
 @Component({
   selector: 'app-dashboard',
@@ -145,11 +146,10 @@ export class Dashboard {
   private mostrarPeriodoRegistrado(periodo: { anio: number; mes: number }, tipo: 'COMPRA' | 'MSI'): void {
     this.anio.set(periodo.anio);
     this.mes.set(periodo.mes);
-    const mes = this.meses[periodo.mes - 1];
     this.messages.add({
       severity: 'success',
       summary: tipo === 'COMPRA' ? 'Compra registrada' : 'Plan MSI registrado',
-      detail: `Periodo de facturación: ${mes} ${periodo.anio}`,
+      detail: `Periodo de facturación: ${formatoPeriodo(periodo.anio, periodo.mes)}`,
       life: 4500,
     });
   }

@@ -1,5 +1,7 @@
 <section class="panel">
-  <h2>Registrar compra o MSI</h2>
+  <h2>
+    {{ modo() === 'COMPRA' ? 'Registrar compra' : modo() === 'MSI' ? 'Registrar plan MSI' : 'Registrar compra o MSI' }}
+  </h2>
   <form class="form" [formGroup]="form" (ngSubmit)="enviar('COMPRA')">
     <div class="compra-field">
       <label for="compra-tarjeta">Tarjeta</label>
@@ -45,33 +47,43 @@
         mostrarError('monto') ? 'El monto debe ser mayor que cero.' : ''
       }}</small>
     </div>
-    <div class="compra-field">
-      <label for="compra-plazo">Plazo MSI</label>
-      <input
-        id="compra-plazo"
-        type="number"
-        min="1"
-        max="120"
-        step="1"
-        formControlName="plazo"
-        [attr.aria-invalid]="mostrarError('plazo')" />
-      <small class="field-message" [class.error]="mostrarError('plazo')">{{
-        mostrarError('plazo') ? 'Indica de 1 a 120 meses enteros.' : ''
-      }}</small>
-    </div>
+    @if (modo() !== 'COMPRA') {
+      <div class="compra-field">
+        <label for="compra-plazo">Plazo MSI</label>
+        <input
+          id="compra-plazo"
+          type="number"
+          min="1"
+          max="120"
+          step="1"
+          formControlName="plazo"
+          [attr.aria-invalid]="mostrarError('plazo')" />
+        <small class="field-message" [class.error]="mostrarError('plazo')">
+          {{ mostrarError('plazo') ? 'Indica de 1 a 120 meses enteros.' : '' }}
+        </small>
+      </div>
+    }
     <div class="compra-actions">
-      <p-button
-        type="submit"
-        label="Guardar compra"
-        icon="pi pi-shopping-cart"
-        [disabled]="guardando()"
-        [loading]="guardando()" />
-      <p-button
-        type="button"
-        label="Guardar plan MSI"
-        severity="secondary"
-        [disabled]="guardando()"
-        (onClick)="enviar('MSI')" />
+      <div class="compra-actions">
+        @if (modo() !== 'MSI') {
+          <p-button
+            type="submit"
+            label="Guardar compra"
+            icon="pi pi-shopping-cart"
+            [disabled]="guardando()"
+            [loading]="guardando()" />
+        }
+
+        @if (modo() !== 'COMPRA') {
+          <p-button
+            type="button"
+            label="Guardar plan MSI"
+            severity="secondary"
+            [disabled]="guardando()"
+            [loading]="guardando()"
+            (onClick)="enviar('MSI')" />
+        }
+      </div>
     </div>
   </form>
 </section>
