@@ -2,37 +2,30 @@
 
 > Los estados son reportes de validación en la conversación, no una auditoría del repositorio ni prueba de merge.
 
-## v0.3: tarjetas y cortes
-- Administración de tarjetas, periodos y cambios de corte: reportado funcional.
-- Múltiples cambios programados: opción avanzada, sin reemplazar flujo principal.
+| Versión    | Funcionalidad                                  | Estado                  |
+| ---------- | ---------------------------------------------- | ----------------------- |
+| v0.3       | Tarjetas y cortes programados                  | ✅ Validada             |
+| v0.4       | Saldos iniciales y conciliación                | ✅ Validada             |
+| v0.5       | Suscripciones y confirmación de cobros         | ✅ Validada             |
+| v0.6       | Estados, programación histórica y conciliación | ✅ Validada             |
+| v0.7.0     | Navegación móvil y Drawer                      | ✅ Validada             |
+| v0.7.1     | Separación de Inicio, Compras, MSI y Tarjetas  | ✅ Validada             |
+| v0.7.2.1   | Filtrado de movimientos                        | ✅ Validada             |
+| v0.7.2.2   | Historial de compras con PrimeNG               | ✅ Validada             |
+| v0.7.2.3-A | Pruebas de MovimientosTabla                    | ✅ Validada             |
+| v0.7.2.3-B | Pruebas de MovimientosPage                     | 🔄 Siguiente incremento |
 
-## v0.4: saldos iniciales
-- v0.4.1 dominio y cálculos: reportado validado.
-- v0.4.2 Dexie: tabla observada.
-- v0.4.3 formulario: reportado funcional.
-- v0.4.4 dashboard y pagos: reportado funcional.
-- v0.4.5 conciliación de pagos previos: reportado funcional tras correcciones.
-- v0.4.6 saldos a favor y pruebas: reportado validado.
-- v0.4.7 revisión para PR: preparada; verificar merge/tag reales.
+## Próximas prioridades
 
-## v0.5: suscripciones
-- v0.5.1 dominio inicial y pruebas: reportado validado; revisar duplicación de modelo.
-- v0.5.2 repositorio y validaciones: reportado funcional.
-- v0.5.3 proyección mensual/anual con modelo original: reportado validado.
-- v0.5.4 pantalla PrimeNG: reportado funcional.
-- v0.5.4.1 DatePicker con `Date` en formulario: reportado funcional.
-- v0.5.5 vista previa 3/6/12 cobros por suscripción: reportado funcional.
-- v0.5.6 identidad de ocurrencia: script entregado; confirmar pruebas.
-- v0.5.6.1 migración Dexie v5: tabla observada; transacciones no validadas todavía.
-
-## Próximos incrementos
-1. **v0.5.6.2**: pruebas de integración `fake-indexeddb` para transacciones, rollback, duplicados y concurrencia.
-2. Botón **Confirmar cobro**, asignación al periodo vigente y prevención de doble registro manual.
-3. Integración de compras + MSI + suscripciones confirmadas por periodo.
-4. Dashboard: distinguir saldos reales, previstos y estimados.
-5. Validación funcional, documentación, PR y merge.
+1. Completar las pruebas de integración de MovimientosPage.
+2. Revisar la experiencia responsive del historial de compras.
+3. Completar la consulta y administración de planes MSI.
+4. Implementar la detección de suscripciones al registrar compras manuales.
+5. Revisar las reglas de edición de programaciones históricas.
+6. Realizar una validación integral y preparar la siguiente versión estable.
 
 ## Checklist de cada entrega
+
 - [ ] Commit de respaldo
 - [ ] Archivos y contratos reales revisados
 - [ ] Prettier, ESLint, build, Vitest
