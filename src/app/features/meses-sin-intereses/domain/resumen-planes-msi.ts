@@ -1,4 +1,5 @@
 import type { MensualidadMSI, PlanMSI } from '../../../core/models';
+import { clavePeriodo } from './periodo-msi';
 
 export const ESTADO_PLAN_MSI = {
   PROGRAMADO: 'PROGRAMADO',
@@ -27,22 +28,6 @@ export interface ResumenPlanMSI {
   montoFuturoCentavos: number;
 
   estado: EstadoPlanMSI;
-}
-
-function clavePeriodo(periodoId: string, tarjetaId: string): string {
-  const prefijo = `${tarjetaId}-`;
-
-  if (!periodoId.startsWith(prefijo)) {
-    throw new Error('El periodo no pertenece a la tarjeta.');
-  }
-
-  const periodo = periodoId.slice(prefijo.length);
-
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) {
-    throw new Error('Identificador de periodo inválido.');
-  }
-
-  return periodo;
 }
 
 export function resumirPlanMSI(
