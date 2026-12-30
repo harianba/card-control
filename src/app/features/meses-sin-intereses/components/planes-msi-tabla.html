@@ -1,0 +1,69 @@
+<section class="panel">
+  <h2>Planes MSI registrados</h2>
+
+  <p class="hint">Consulta los planes registrados y sus compromisos programados por periodo de facturación.</p>
+
+  <div class="cc-financial-scroll" tabindex="0" role="region" aria-label="Historial de planes MSI">
+    <p-table
+      [value]="planes()"
+      [paginator]="true"
+      [rows]="10"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [tableStyle]="{ 'min-width': '56rem' }">
+      <ng-template #header>
+        <tr>
+          <th>Tarjeta</th>
+          <th>Establecimiento</th>
+          <th>Importe original</th>
+          <th>Plazo</th>
+          <th>Primer periodo</th>
+          <th>Último periodo</th>
+          <th>Estado</th>
+          <th>Importe futuro</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-plan>
+        <tr>
+          <td>
+            {{ nombreTarjeta(plan.tarjetaId) }}
+          </td>
+
+          <td>
+            {{ plan.establecimiento }}
+          </td>
+
+          <td>
+            {{ plan.montoOriginalCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+          </td>
+
+          <td>{{ plan.numeroMeses }} meses</td>
+
+          <td>
+            {{ etiquetaPeriodo(plan.primerPeriodoId, plan.tarjetaId) }}
+          </td>
+
+          <td>
+            {{ etiquetaPeriodo(plan.ultimoPeriodoId, plan.tarjetaId) }}
+          </td>
+
+          <td>
+            <p-tag [value]="etiquetaEstado(plan.estado)" [severity]="severidadEstado(plan.estado)" />
+          </td>
+
+          <td>
+            {{ plan.montoFuturoCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="8">No hay planes MSI registrados.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <p class="hint">El estado describe el calendario de mensualidades, no si la deuda está liquidada.</p>
+</section>
