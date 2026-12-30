@@ -1,10 +1,12 @@
 import { registerLocaleData } from '@angular/common';
-import localeEs from '@angular/common/locales/es'; // or '@angular/common/locales/es-MX'
+import localeEsMX from '@angular/common/locales/es-MX'; // or '@angular/common/locales/es-MX'
 import { ApplicationConfig, LOCALE_ID } from '@angular/core';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import Aura from '@primeuix/themes/aura';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
+
+registerLocaleData(localeEsMX);
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,5 +41,3 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'es-MX' },
   ],
 };
-
-registerLocaleData(localeEs);
