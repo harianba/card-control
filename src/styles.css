@@ -532,3 +532,48 @@ th {
     display: none;
   }
 }
+/* Historial de movimientos responsive */
+
+.cc-movimientos-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: 10px;
+}
+
+.cc-movimientos-scroll:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.cc-movimientos-scroll .p-datatable-table {
+  min-width: 736px;
+}
+
+.cc-movimientos-scroll .p-datatable-thead th {
+  white-space: nowrap;
+}
+
+.cc-movimientos-scroll .p-datatable-tbody td {
+  vertical-align: middle;
+}
+
+.cc-movimientos-scroll .p-datatable-tbody td:last-child,
+.cc-movimientos-scroll .p-datatable-thead th:last-child {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 650px) {
+  .cc-movimientos-scroll .p-datatable-thead th,
+  .cc-movimientos-scroll .p-datatable-tbody td {
+    padding: 10px;
+    font-size: 0.875rem;
+  }
+
+  .cc-movimientos-scroll .p-paginator {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}

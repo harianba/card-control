@@ -11,6 +11,7 @@ export default defineConfig([
       '@stylistic': stylistic,
     },
     files: ['**/*.ts'],
+    ignores: ['**/*.spec.ts'], // Applies to this block only
     extends: [
       eslint.configs.recommended,
       ...tseslint.configs.recommended,
