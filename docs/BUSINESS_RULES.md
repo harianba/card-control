@@ -68,3 +68,60 @@
 - Los pagos disminuyen el pendiente.
 - Los excedentes se muestran como saldo a favor.
 - Las proyecciones permanecen separadas de la deuda real.
+
+## Seguimiento de planes MSI
+
+### Identidad
+
+- Cada plan MSI tiene un identificador único.
+- Cada mensualidad pertenece a un plan.
+- Cada mensualidad pertenece a un periodo de facturación.
+- Los periodos deben corresponder a la tarjeta del plan.
+
+### Integridad de importes
+
+- Los importes se almacenan en centavos enteros.
+- La suma de mensualidades debe coincidir con el importe original.
+- Las consultas no deben redistribuir importes.
+- Las mensualidades históricas no deben modificarse silenciosamente.
+
+### Estados temporales del plan
+
+PROGRAMADO:
+Todas las mensualidades corresponden a periodos futuros.
+
+EN_CURSO:
+El periodo de referencia está dentro del calendario del plan.
+
+FINALIZADO:
+El calendario del plan terminó antes del periodo de referencia.
+
+Estos estados no representan el estado de pago.
+
+### Posición temporal de mensualidades
+
+ANTERIOR:
+La mensualidad pertenece a un periodo anterior.
+
+ACTUAL:
+La mensualidad pertenece al periodo de referencia.
+
+FUTURA:
+La mensualidad pertenece a un periodo posterior.
+
+### Restricciones financieras
+
+- Una mensualidad anterior no significa pagada.
+- Un plan finalizado no significa liquidado.
+- El importe futuro no equivale necesariamente a deuda pendiente.
+- Los pagos se registran por periodo de facturación.
+- No se debe registrar el importe completo del plan como compra normal adicional.
+- Las consultas y proyecciones MSI no modifican los saldos reales.
+
+### Validación de periodos
+
+- Los identificadores deben pertenecer a la tarjeta correspondiente.
+- El sufijo del periodo utiliza YYYY-MM.
+- Las fechas calendario utilizan YYYY-MM-DD.
+- Los identificadores de tarjeta pueden contener guiones.
+- No se deben inferir fechas de corte a partir del identificador del periodo.

@@ -935,6 +935,48 @@ Las siguientes fases representan una propuesta estratégica, no versiones public
 | 6    | Planificación financiera                   | Propuesta                       |
 | 7    | Consolidación de PWA y protección de datos | Propuesta                       |
 
+## Avance de administración avanzada MSI
+
+Estado: En desarrollo.
+
+### Capacidades validadas
+
+- Registro de planes.
+- Generación de mensualidades.
+- Consulta del historial.
+- Resumen temporal de planes.
+- Estados PROGRAMADO, EN_CURSO y FINALIZADO.
+- Cálculo de cuotas anteriores, actuales y futuras.
+- Cálculo de compromisos programados.
+- Validación compartida de periodos.
+- Dominio de detalle de mensualidades.
+- Pruebas de dominio e integración.
+
+### Próximo incremento
+
+v0.7.3.3-C: DetalleMsiDialog.
+
+Objetivo:
+Presentar el calendario completo de mensualidades
+del plan seleccionado.
+
+### Entregas posteriores
+
+1. Integración del diálogo con PlanesMsiTabla.
+2. Coordinación de selección desde MsiPage.
+3. Pruebas de componentes e integración.
+4. Validación responsive.
+5. Filtros por tarjeta y estado.
+6. Revisión integral del módulo MSI.
+
+### Criterios de aceptación
+
+- Las cuotas mostradas corresponden al plan seleccionado.
+- Los importes coinciden con los registros persistidos.
+- Los periodos se presentan de manera comprensible.
+- La consulta no modifica información financiera.
+- Las posiciones temporales no se confunden con pagos.
+
 ---
 
 ## 19. Priorización estratégica

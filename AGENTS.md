@@ -65,3 +65,21 @@ Indicar rama, último commit, entrega validada, cambios locales, archivos releva
 - Configuración global en src/test-setup.ts.
 - Locale es-MX registrado para pruebas de componentes.
 - TestBed cuando se prueban componentes Angular.
+
+## Convenciones específicas de MSI
+
+- Reutilizar PlanMSI y MensualidadMSI desde core/models.ts.
+- No crear modelos persistidos duplicados.
+- Mantener los importes en centavos enteros.
+- Utilizar periodo-msi.ts para validar identificadores.
+- No extraer periodos mediante split('-') sobre UUID.
+- Validar pertenencia de periodos a tarjetas.
+- Reutilizar resumirPlanMSI() antes de introducir nuevas validaciones.
+- No redistribuir mensualidades durante consultas.
+- No interpretar cuotas anteriores como pagadas.
+- No interpretar FINALIZADO como deuda liquidada.
+- Mantener el detalle MSI como presentación de registros existentes.
+- Evitar consultas directas a Dexie desde componentes.
+- Crear pruebas Vitest para funciones puras.
+- Utilizar TestBed para componentes Angular.
+- No modificar cálculos financieros al agregar vistas informativas.

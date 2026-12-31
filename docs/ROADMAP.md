@@ -1,28 +1,105 @@
 # Roadmap de Card Control
 
-> Los estados son reportes de validación en la conversación, no una auditoría del repositorio ni prueba de merge.
+## v0.7.2: Historial de compras
 
-| Versión    | Funcionalidad                                  | Estado                  |
-| ---------- | ---------------------------------------------- | ----------------------- |
-| v0.3       | Tarjetas y cortes programados                  | ✅ Validada             |
-| v0.4       | Saldos iniciales y conciliación                | ✅ Validada             |
-| v0.5       | Suscripciones y confirmación de cobros         | ✅ Validada             |
-| v0.6       | Estados, programación histórica y conciliación | ✅ Validada             |
-| v0.7.0     | Navegación móvil y Drawer                      | ✅ Validada             |
-| v0.7.1     | Separación de Inicio, Compras, MSI y Tarjetas  | ✅ Validada             |
-| v0.7.2.1   | Filtrado de movimientos                        | ✅ Validada             |
-| v0.7.2.2   | Historial de compras con PrimeNG               | ✅ Validada             |
-| v0.7.2.3-A | Pruebas de MovimientosTabla                    | ✅ Validada             |
-| v0.7.2.3-B | Pruebas de MovimientosPage                     | 🔄 Siguiente incremento |
+Estado: Validada funcionalmente.
+
+### Funcionalidades completadas
+
+- Registro de compras desde MovimientosPage.
+- Historial de movimientos con PrimeNG Table.
+- Filtros por tarjeta, periodo y origen.
+- Identificación de compras manuales y suscripciones.
+- Identificación de compras vinculadas.
+- Presentación legible de periodos.
+- Cálculo del total filtrado.
+- Mejoras responsive.
+- Pruebas de dominio.
+- Pruebas de MovimientosTabla.
+- Pruebas de integración de MovimientosPage.
+
+## v0.7.3: Administración de MSI
+
+Estado: En desarrollo.
+
+### v0.7.3.1: Resumen de planes
+
+Estado: Validada.
+
+- Resumen individual de planes MSI.
+- Clasificación temporal de planes.
+- Identificación de cuotas anteriores, actuales y futuras.
+- Cálculo de importes programados.
+- Validación de importes y mensualidades.
+- Pruebas Vitest.
+
+### v0.7.3.2: Historial de planes
+
+Estado: Validada.
+
+- Componente PlanesMsiTabla.
+- Presentación de tarjetas y establecimientos.
+- Importe original y plazo.
+- Primer y último periodo.
+- Estado temporal del plan.
+- Importe futuro programado.
+- Integración con MsiPage.
+- Pruebas de componentes e integración.
+
+### v0.7.3.3: Detalle de mensualidades
+
+Estado: En desarrollo.
+
+#### A. Validación compartida de periodos
+
+Estado: Validada.
+
+- Extracción de clavePeriodo() a periodo-msi.ts.
+- Validación de pertenencia a tarjeta.
+- Compatibilidad con UUID.
+- Validación del formato YYYY-MM.
+- Pruebas Vitest.
+
+#### B. Dominio del detalle
+
+Estado: Validada.
+
+- DetalleMensualidadMSI.
+- Clasificación ANTERIOR, ACTUAL y FUTURA.
+- Ordenamiento por número de cuota.
+- Conservación de importes persistidos.
+- Reutilización de resumirPlanMSI().
+- Pruebas Vitest.
+
+#### C. Diálogo de mensualidades
+
+Estado: Pendiente.
+
+- Crear DetalleMsiDialog.
+- Presentar cuotas individuales.
+- Mostrar periodos e importes.
+- Integrar selección desde PlanesMsiTabla.
+- Coordinar apertura desde MsiPage.
+
+#### D. Pruebas de integración
+
+Estado: Pendiente.
+
+- Apertura y cierre del diálogo.
+- Selección de planes.
+- Presentación de mensualidades.
+- Pruebas responsive.
+- Validación de ausencia de cambios financieros.
 
 ## Próximas prioridades
 
-1. Completar las pruebas de integración de MovimientosPage.
-2. Revisar la experiencia responsive del historial de compras.
-3. Completar la consulta y administración de planes MSI.
-4. Implementar la detección de suscripciones al registrar compras manuales.
-5. Revisar las reglas de edición de programaciones históricas.
-6. Realizar una validación integral y preparar la siguiente versión estable.
+1. Completar DetalleMsiDialog.
+2. Integrar el diálogo en MsiPage.
+3. Validar la experiencia responsive de MSI.
+4. Implementar filtros de planes MSI.
+5. Revisar la conciliación inversa de suscripciones.
+6. Preparar respaldo y restauración de IndexedDB.
+7. Realizar una validación integral antes de la siguiente versión estable.
 
 ## Checklist de cada entrega
 

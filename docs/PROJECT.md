@@ -39,11 +39,34 @@ Seguridad de datos locales; cambios incrementales; pruebas automatizadas y funci
 - Identificación del origen.
 - Asociación al periodo de facturación.
 
-### MSI
+### Meses sin intereses
 
-- Registro de planes.
-- Distribución de mensualidades.
-- Seguimiento por periodo.
+Card Control permite registrar y consultar planes de compras
+a meses sin intereses.
+
+Funcionalidades implementadas:
+
+- Registro de planes MSI.
+- Distribución exacta de importes.
+- Generación de mensualidades.
+- Asociación de cuotas a periodos de facturación.
+- Consulta del historial de planes.
+- Identificación de estados temporales.
+- Consulta de importes programados futuros.
+- Resumen de cuotas anteriores, actuales y futuras.
+- Dominio de detalle de mensualidades.
+- Validación de identificadores de periodos.
+- Pruebas de dominio, componentes e integración.
+
+Funcionalidades pendientes:
+
+- Diálogo de detalle de mensualidades.
+- Filtros por tarjeta y estado.
+- Mejoras responsive del detalle.
+- Resumen de compromisos MSI futuros.
+
+Los estados temporales de planes y mensualidades
+no representan confirmaciones de pago.
 
 ### Suscripciones
 

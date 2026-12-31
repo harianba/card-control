@@ -2,7 +2,95 @@
 
 Este registro resume hitos reportados durante el desarrollo. No sustituye `git log` ni garantiza fechas de publicación.
 
-## v0.7.2.3 (en desarrollo)
+## En desarrollo: v0.7.3.3
+
+### Añadido
+
+- Utilidad compartida periodo-msi.ts.
+- Validación de identificadores de periodos MSI.
+- Validación de pertenencia de periodos a tarjetas.
+- Modelo DetalleMensualidadMSI.
+- Clasificación temporal de mensualidades.
+- Consulta de cuotas ordenadas por número de pago.
+
+### Mejorado
+
+- Reutilización de resumirPlanMSI().
+- Eliminación de validaciones duplicadas de periodos.
+- Separación entre dominio y presentación.
+
+### Pruebas
+
+- periodo-msi.spec.ts.
+- detalle-mensualidades-msi.spec.ts.
+- Validación de importes originales.
+- Validación de pertenencia a planes y tarjetas.
+- Verificación de inmutabilidad.
+
+### Pendiente
+
+- Diálogo PrimeNG de mensualidades.
+- Integración con la tabla de planes.
+- Pruebas de presentación e interacción.
+
+## v0.7.3.2: Historial de planes MSI
+
+### Añadido
+
+- PlanesMsiTabla.
+- Consulta de planes registrados.
+- Presentación de periodos de facturación.
+- Estados temporales de planes.
+- Importes futuros programados.
+- Integración con MsiPage.
+
+### Pruebas
+
+- planes-msi-tabla.spec.ts.
+- msi-page.spec.ts.
+- Carga de planes y mensualidades.
+- Registro y actualización.
+- Validación de importes.
+- Manejo de errores.
+
+## v0.7.3.1: Resumen de planes MSI
+
+### Añadido
+
+- ResumenPlanMSI.
+- Estados PROGRAMADO, EN_CURSO y FINALIZADO.
+- Conteo de cuotas anteriores, actuales y futuras.
+- Importe correspondiente al periodo.
+- Importe programado futuro.
+
+### Pruebas
+
+- resumen-planes-msi.spec.ts.
+- Validación de importes.
+- Validación de mensualidades.
+- Validación de periodos.
+- Planes que atraviesan cambios de año.
+
+## v0.7.2: Historial de movimientos
+
+### Añadido
+
+- Historial de compras con PrimeNG Table.
+- Filtros por tarjeta, periodo y origen.
+- Etiquetas legibles de periodos.
+- Total de movimientos filtrados.
+- Mejoras responsive.
+
+### Pruebas
+
+- Filtrado de movimientos.
+- MovimientosTabla.
+- MovimientosPage.
+- Registro y actualización del historial.
+- Manejo de errores.
+- Prevención de registros simultáneos.
+
+## v0.7.2.3
 
 ### Pruebas
 

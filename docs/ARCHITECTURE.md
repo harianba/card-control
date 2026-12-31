@@ -15,6 +15,81 @@
 - `src/app/features/suscripciones/pages/`: administración y vista previa.
 - `src/app/shared/`: Utilidades compartidas.
 
+## Arquitectura del módulo MSI
+
+### Organización
+
+src/app/features/meses-sin-intereses/
+├── components/
+│ ├── planes-msi-tabla.ts
+│ ├── planes-msi-tabla.html
+│ └── planes-msi-tabla.spec.ts
+├── domain/
+│ ├── periodo-msi.ts
+│ ├── periodo-msi.spec.ts
+│ ├── resumen-planes-msi.ts
+│ ├── resumen-planes-msi.spec.ts
+│ ├── detalle-mensualidades-msi.ts
+│ └── detalle-mensualidades-msi.spec.ts
+├── msi-page.ts
+└── msi-page.spec.ts
+
+### Responsabilidades
+
+#### MsiPage
+
+- Coordina el registro de planes.
+- Recupera tarjetas, planes y mensualidades.
+- Consulta configuraciones de corte.
+- Determina el periodo de referencia.
+- Calcula resúmenes mediante Signals y computed().
+- Proporciona datos a los componentes de presentación.
+
+#### PlanesMsiTabla
+
+- Presenta los resúmenes MSI.
+- Muestra importes y periodos.
+- Identifica estados temporales.
+- No consulta IndexedDB.
+- No modifica planes.
+
+#### periodo-msi.ts
+
+- Valida identificadores de periodos.
+- Verifica pertenencia a tarjeta.
+- Extrae la clave YYYY-MM.
+- Admite identificadores UUID.
+
+#### resumen-planes-msi.ts
+
+- Valida mensualidades.
+- Conserva importes originales.
+- Calcula cuotas anteriores, actuales y futuras.
+- Determina estados temporales.
+
+#### detalle-mensualidades-msi.ts
+
+- Recupera las cuotas de un plan.
+- Ordena por numeroPago.
+- Clasifica temporalmente cada cuota.
+- Reutiliza las validaciones del resumen.
+
+### Flujo de consulta
+
+1. TarjetasRepository recupera los datos.
+2. MsiPage determina el periodo de referencia.
+3. resumirPlanMSI() genera el resumen.
+4. PlanesMsiTabla presenta los resultados.
+5. El futuro DetalleMsiDialog mostrará las cuotas individuales.
+
+### Restricciones
+
+- Las consultas no modifican IndexedDB.
+- Los estados temporales no se persisten.
+- Los importes se mantienen en centavos enteros.
+- Las mensualidades no se redistribuyen durante la consulta.
+- Los pagos se administran por periodo, no por cuota MSI.
+
 ## Modelo de suscripción persistido
 
 `Suscripcion`: `id`, `tarjetaId`, `nombre`, `montoCentavos`, `frecuencia`, `proximoCobro`, `activa`.
