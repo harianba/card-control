@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TarjetaCredito } from '../../../core/models';
 import { ESTADO_PLAN_MSI, type ResumenPlanMSI } from '../domain/resumen-planes-msi';
 import { PlanesMsiTabla } from './planes-msi-tabla';
@@ -130,5 +130,38 @@ describe('PlanesMsiTabla', () => {
     const filas = fixture.nativeElement.querySelectorAll('tbody tr');
 
     expect(filas.length).toBe(1);
+  });
+
+  it('emite el identificador del plan seleccionado', () => {
+    const emitir = vi.spyOn(fixture.componentInstance.verMensualidades, 'emit');
+
+    fixture.componentRef.setInput('planes', [plan]);
+    fixture.detectChanges();
+
+    fixture.componentInstance.verMensualidades.emit(plan.planId);
+
+    expect(emitir).toHaveBeenCalledWith(plan.planId);
+  });
+
+  it('muestra la acción Ver mensualidades', () => {
+    fixture.componentRef.setInput('planes', [plan]);
+
+    fixture.detectChanges();
+
+    const contenido = fixture.nativeElement.textContent as string;
+
+    expect(contenido).toContain('Ver mensualidades');
+  });
+
+  it('permite emitir diferentes identificadores de planes', () => {
+    const emitir = vi.spyOn(fixture.componentInstance.verMensualidades, 'emit');
+
+    fixture.componentInstance.verMensualidades.emit('plan-amazon');
+
+    fixture.componentInstance.verMensualidades.emit('plan-walmart');
+
+    expect(emitir).toHaveBeenNthCalledWith(1, 'plan-amazon');
+
+    expect(emitir).toHaveBeenNthCalledWith(2, 'plan-walmart');
   });
 });

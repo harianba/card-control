@@ -9,6 +9,7 @@ import { CompraForm, type CompraFormulario } from '../dashboard/components/compr
 import { MovimientosService } from '../movimientos/services/movimientos.service';
 import { PlanesMsiTabla } from './components/planes-msi-tabla';
 import { MsiPage } from './msi-page';
+import { DetalleMsiDialog } from './components/detalle-msi-dialog';
 
 const tarjeta: TarjetaCredito = {
   id: 'likeu',
@@ -88,6 +89,10 @@ describe('MsiPage', () => {
 
   function tabla(): PlanesMsiTabla {
     return fixture.debugElement.query(By.directive(PlanesMsiTabla)).componentInstance as PlanesMsiTabla;
+  }
+
+  function dialogo(): DetalleMsiDialog {
+    return fixture.debugElement.query(By.directive(DetalleMsiDialog)).componentInstance as DetalleMsiDialog;
   }
 
   async function actualizarVista(): Promise<void> {
@@ -286,5 +291,93 @@ describe('MsiPage', () => {
 
       expect(cargarTodo).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('abre el detalle del plan seleccionado', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+
+      expect(tabla().planes()).toHaveLength(1);
+    });
+
+    const planId = tabla().planes()[0].planId;
+
+    tabla().verMensualidades.emit(planId);
+
+    fixture.detectChanges();
+
+    expect(dialogo().visible()).toBe(true);
+
+    expect(dialogo().plan()?.planId).toBe(planId);
+  });
+
+  it('proporciona las mensualidades del plan al diálogo', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+
+      expect(tabla().planes()).toHaveLength(1);
+    });
+
+    tabla().verMensualidades.emit(tabla().planes()[0].planId);
+
+    fixture.detectChanges();
+
+    expect(dialogo().mensualidades()).toHaveLength(6);
+
+    expect(
+      dialogo()
+        .mensualidades()
+        .map(cuota => cuota.numeroPago),
+    ).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+
+  it('cierra el diálogo y limpia la selección', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+
+      expect(tabla().planes()).toHaveLength(1);
+    });
+
+    tabla().verMensualidades.emit(tabla().planes()[0].planId);
+
+    fixture.detectChanges();
+
+    expect(dialogo().visible()).toBe(true);
+
+    dialogo().cerrar.emit();
+
+    fixture.detectChanges();
+
+    expect(dialogo().visible()).toBe(false);
+    expect(dialogo().plan()).toBeNull();
+    expect(dialogo().mensualidades()).toEqual([]);
+  });
+
+  it('permite reabrir el detalle después de cerrarlo', async () => {
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+
+      expect(tabla().planes()).toHaveLength(1);
+    });
+
+    const planId = tabla().planes()[0].planId;
+
+    tabla().verMensualidades.emit(planId);
+
+    fixture.detectChanges();
+
+    dialogo().cerrar.emit();
+
+    fixture.detectChanges();
+
+    expect(dialogo().visible()).toBe(false);
+
+    tabla().verMensualidades.emit(planId);
+
+    fixture.detectChanges();
+
+    expect(dialogo().visible()).toBe(true);
+    expect(dialogo().plan()?.planId).toBe(planId);
+    expect(dialogo().mensualidades()).toHaveLength(6);
   });
 });
