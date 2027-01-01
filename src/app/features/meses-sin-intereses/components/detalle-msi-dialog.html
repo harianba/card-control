@@ -1,0 +1,82 @@
+<p-dialog
+  header="Detalle de mensualidades MSI"
+  [visible]="visible()"
+  (visibleChange)="cambioVisibilidad($event)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [closable]="true"
+  [style]="{ width: 'min(95vw, 52rem)' }">
+  @if (plan(); as seleccionado) {
+    <section aria-label="Información del plan MSI">
+      <h3>{{ seleccionado.establecimiento }}</h3>
+
+      <p>
+        <strong>Tarjeta:</strong>
+        {{ nombreTarjeta(seleccionado.tarjetaId) }}
+      </p>
+
+      <p>
+        <strong>Importe original:</strong>
+        {{ seleccionado.montoOriginalCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+      </p>
+
+      <p>
+        <strong>Plazo:</strong>
+        {{ seleccionado.numeroMeses }} meses
+      </p>
+    </section>
+
+    <div class="cc-financial-scroll" tabindex="0" role="region" aria-label="Mensualidades del plan">
+      <p-table [value]="mensualidades()" [tableStyle]="{ 'min-width': '34rem' }">
+        <ng-template #header>
+          <tr>
+            <th>Cuota</th>
+            <th>Periodo</th>
+            <th>Importe</th>
+            <th>Posición</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-cuota>
+          <tr>
+            <td>
+              {{ cuota.numeroPago }} /
+              {{ cuota.numeroMeses }}
+            </td>
+
+            <td>
+              {{ etiquetaPeriodo(cuota.periodoId, seleccionado.tarjetaId) }}
+            </td>
+
+            <td>
+              {{ cuota.montoCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+            </td>
+
+            <td>
+              <p-tag [value]="etiquetaPosicion(cuota.posicion)" [severity]="severidadPosicion(cuota.posicion)" />
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="4">No hay mensualidades disponibles.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+
+    <p>
+      <strong>Importe futuro programado:</strong>
+      {{ totalFuturo() / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
+    </p>
+
+    <p class="hint">
+      Las posiciones indican únicamente el calendario de facturación. No representan el estado de pago.
+    </p>
+  }
+
+  <ng-template #footer>
+    <p-button type="button" label="Cerrar" severity="secondary" (onClick)="solicitarCierre()" />
+  </ng-template>
+</p-dialog>

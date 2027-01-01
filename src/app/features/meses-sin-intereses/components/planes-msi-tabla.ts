@@ -1,10 +1,11 @@
 import { CurrencyPipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import type { TarjetaCredito } from '../../../core/models';
 import { formatoPeriodo } from '../../../shared/utils/formato-periodo';
 import { ESTADO_PLAN_MSI, type EstadoPlanMSI, type ResumenPlanMSI } from '../domain/resumen-planes-msi';
+import { ButtonModule } from 'primeng/button';
 
 interface ConfiguracionEstado {
   etiqueta: string;
@@ -14,7 +15,7 @@ interface ConfiguracionEstado {
 @Component({
   selector: 'app-planes-msi-tabla',
   standalone: true,
-  imports: [CurrencyPipe, TableModule, TagModule],
+  imports: [CurrencyPipe, TableModule, TagModule, ButtonModule],
   templateUrl: './planes-msi-tabla.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -22,6 +23,8 @@ export class PlanesMsiTabla {
   readonly planes = input.required<ResumenPlanMSI[]>();
 
   readonly tarjetas = input.required<TarjetaCredito[]>();
+
+  readonly verMensualidades = output<string>();
 
   private readonly nombresTarjetas = computed(() => new Map(this.tarjetas().map(t => [t.id, t.nombre])));
 

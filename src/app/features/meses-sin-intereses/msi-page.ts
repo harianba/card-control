@@ -7,13 +7,15 @@ import { TarjetasRepository } from '../../core/repositories/tarjetas.repository'
 import { formatoPeriodo } from '../../shared/utils/formato-periodo';
 import { CompraForm, type CompraFormulario } from '../dashboard/components/compra-form';
 import { MovimientosService } from '../movimientos/services/movimientos.service';
+import { DetalleMsiDialog } from './components/detalle-msi-dialog';
 import { PlanesMsiTabla } from './components/planes-msi-tabla';
+import { DetalleMensualidadMSI, obtenerDetalleMensualidadesMSI } from './domain/detalle-mensualidades-msi';
 import { resumirPlanMSI, type ResumenPlanMSI } from './domain/resumen-planes-msi';
 
 @Component({
   selector: 'app-msi-page',
   standalone: true,
-  imports: [ToastModule, CompraForm, PlanesMsiTabla],
+  imports: [ToastModule, CompraForm, PlanesMsiTabla, DetalleMsiDialog],
   providers: [MessageService],
   template: `
     <p-toast />
@@ -34,7 +36,16 @@ import { resumirPlanMSI, type ResumenPlanMSI } from './domain/resumen-planes-msi
         [guardados]="planesGuardados()"
         (guardar)="registrar($event)" />
 
-      <app-planes-msi-tabla [tarjetas]="tarjetas()" [planes]="resumenesPlanes()" />
+      <app-planes-msi-tabla
+        [tarjetas]="tarjetas()"
+        [planes]="resumenesPlanes()"
+        (verMensualidades)="abrirDetalle($event)" />
+      <app-detalle-msi-dialog
+        [visible]="planSeleccionadoId() !== null"
+        [plan]="planSeleccionado()"
+        [mensualidades]="detalleMensualidades()"
+        [tarjetas]="tarjetas()"
+        (cerrar)="cerrarDetalle()" />
     </main>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +71,8 @@ export class MsiPage {
 
   protected readonly error = signal('');
 
+  protected readonly planSeleccionadoId = signal<string | null>(null);
+
   protected readonly resumenesPlanes = computed<ResumenPlanMSI[]>(() => {
     const tarjetasPorId = new Map(this.tarjetas().map(tarjeta => [tarjeta.id, tarjeta]));
 
@@ -78,6 +91,40 @@ export class MsiPage {
 
       return resumirPlanMSI(plan, this.mensualidades(), periodoReferencia.id);
     });
+  });
+
+  protected readonly planSeleccionado = computed(
+    () => this.resumenesPlanes().find(plan => plan.planId === this.planSeleccionadoId()) ?? null,
+  );
+
+  protected readonly detalleMensualidades = computed<DetalleMensualidadMSI[]>(() => {
+    const seleccionado = this.planSeleccionado();
+
+    if (!seleccionado) {
+      return [];
+    }
+
+    const plan = this.planes().find(p => p.id === seleccionado.planId);
+
+    const tarjeta = this.tarjetas().find(t => t.id === seleccionado.tarjetaId);
+
+    if (!plan || !tarjeta) {
+      return [];
+    }
+
+    const reglas = this.configuracionesCorte().filter(regla => regla.tarjetaId === tarjeta.id);
+
+    const hoy = new Date();
+
+    const fechaLocal = [
+      hoy.getFullYear(),
+      String(hoy.getMonth() + 1).padStart(2, '0'),
+      String(hoy.getDate()).padStart(2, '0'),
+    ].join('-');
+
+    const periodoReferencia = periodoDeFechaVigente(tarjeta, fechaLocal, reglas);
+
+    return obtenerDetalleMensualidadesMSI(plan, this.mensualidades(), periodoReferencia.id);
   });
 
   constructor() {
@@ -137,5 +184,17 @@ export class MsiPage {
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  protected abrirDetalle(planId: string): void {
+    if (!this.planes().some(plan => plan.id === planId)) {
+      return;
+    }
+
+    this.planSeleccionadoId.set(planId);
+  }
+
+  protected cerrarDetalle(): void {
+    this.planSeleccionadoId.set(null);
   }
 }

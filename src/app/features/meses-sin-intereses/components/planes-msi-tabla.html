@@ -20,6 +20,7 @@
           <th>Último periodo</th>
           <th>Estado</th>
           <th>Importe futuro</th>
+          <th>Acciones</th>
         </tr>
       </ng-template>
 
@@ -54,12 +55,21 @@
           <td>
             {{ plan.montoFuturoCentavos / 100 | currency: 'MXN' : 'symbol' : '1.2-2' : 'es-MX' }}
           </td>
+          <td>
+            <p-button
+              type="button"
+              label="Ver mensualidades"
+              icon="pi pi-list"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="verMensualidades.emit(plan.planId)" />
+          </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="8">No hay planes MSI registrados.</td>
+          <td colspan="9">No hay planes MSI registrados.</td>
         </tr>
       </ng-template>
     </p-table>
